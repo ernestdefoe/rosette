@@ -28,6 +28,7 @@ use ErnestDefoe\Rosette\Listener\QueueFinalWork;
 use ErnestDefoe\Rosette\Notification;
 use ErnestDefoe\Rosette\RosetteServiceProvider;
 use ErnestDefoe\Rosette\Search;
+use ErnestDefoe\Rosette\Throttle;
 use Flarum\Api\Resource\DiscussionResource;
 use Flarum\Api\Resource\ForumResource;
 use Flarum\Discussion\Event\Deleting as DiscussionDeleting;
@@ -102,6 +103,9 @@ return [
     (new Extend\Event())
         ->listen(ContestFinalized::class, QueueFinalWork::class)
         ->listen(DiscussionDeleting::class, ForgetCovers::class),
+
+    (new Extend\ThrottleApi())
+        ->set('rosette-invites', Throttle::class),
 
     (new Extend\Console())
         ->command(TickCommand::class)

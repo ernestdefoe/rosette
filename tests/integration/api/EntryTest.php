@@ -150,4 +150,52 @@ class EntryTest extends RosetteTestCase
         // Ben is on a team now, so he has used his one entry.
         $this->assertSame(422, $this->enter(4, $id)->getStatusCode());
     }
+
+    private function cover(int $as, int $entry): int
+    {
+        $image = imagecreatetruecolor(200, 120);
+        ob_start();
+        imagepng($image);
+        $bytes = (string) ob_get_clean();
+        $stream = new \Laminas\Diactoros\Stream('php://temp', 'wb+');
+        $stream->write($bytes);
+        $stream->rewind();
+
+        return $this->send($this->request('POST', "/api/rosette-entries/$entry/cover", ['authenticatedAs' => $as])
+            ->withUploadedFiles(['cover' => new \Laminas\Diactoros\UploadedFile($stream, strlen($bytes), UPLOAD_ERR_OK, 'x.svg', 'image/svg+xml')]))->getStatusCode();
+    }
+
+    #[Test]
+    public function the_cover_is_re_encoded_and_frozen_with_the_entry(): void
+    {
+        $id = $this->contest();
+        $entry = $this->entryId(3, $id);
+
+        $this->assertSame(200, $this->cover(3, $entry));
+        $cover = (string) $this->database()->table('rosette_entries')->value('cover');
+        $this->assertMatchesRegularExpression('~^covers/[0-9a-f]{40}\.webp$~', $cover);
+
+        $this->travel(Carbon::now()->addDays(2));
+        $this->assertSame(422, $this->cover(3, $entry));
+        $this->assertSame($cover, (string) $this->database()->table('rosette_entries')->value('cover'));
+        $this->assertSame(200, $this->cover(2, $entry));
+    }
+
+    #[Test]
+    public function team_invitations_are_rate_limited(): void
+    {
+        $id = $this->contest(['team_size' => 3]);
+        $entry = $this->entryId(3, $id);
+        // Ten invitations alerted in the last ten minutes (the team rows removed again since).
+        for ($i = 0; $i < 10; $i++) {
+            $this->database()->table('notifications')->insert(['user_id' => 4 + ($i % 4), 'from_user_id' => 3, 'type' => 'rosetteTeam', 'subject_id' => 1, 'data' => '{"contest":1}', 'created_at' => Carbon::now()]);
+        }
+
+        $response = $this->send($this->request('POST', '/api/rosette-entry-members', ['authenticatedAs' => 3, 'json' => ['data' => [
+            'type' => 'rosette-entry-members',
+            'relationships' => ['entry' => ['data' => ['type' => 'rosette-entries', 'id' => (string) $entry]], 'user' => ['data' => ['type' => 'users', 'id' => '6']]],
+        ]]]));
+        $this->assertSame(429, $response->getStatusCode());
+        $this->assertSame(0, $this->database()->table('rosette_entry_members')->count());
+    }
 }
