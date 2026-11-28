@@ -156,7 +156,13 @@ export default class EntryModal extends FormModal<Attrs> {
         return (
           <div className="Form-group">
             <label for="rosette-target">{t(`entry_form.${this.type()}`)}</label>
-            <select id="rosette-target" className="FormControl" required bidi={this.target}>
+            <select
+              id="rosette-target"
+              className="FormControl"
+              required
+              value={this.target()}
+              onchange={(e: Event) => this.target((e.target as HTMLSelectElement).value)}
+            >
               <option value="">
                 {this.options === null
                   ? tx('entry_form.loading')

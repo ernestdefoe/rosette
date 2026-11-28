@@ -392,7 +392,12 @@ export default class EditorModal extends FormModal<Attrs> {
         {sources.includes('badges') ? (
           <div className="Form-group">
             <label for="rosette-badge">{t('editor.badge')}</label>
-            <select id="rosette-badge" className="FormControl" bidi={this.f.rewardBadgeId}>
+            <select
+              id="rosette-badge"
+              className="FormControl"
+              value={String(this.f.rewardBadgeId() ?? '')}
+              onchange={(e: Event) => this.f.rewardBadgeId((e.target as HTMLSelectElement).value)}
+            >
               <option value="">{tx('editor.no_badge')}</option>
               {this.badges.map((b) => (
                 <option value={b.id}>{b.name}</option>
