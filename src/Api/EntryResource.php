@@ -189,6 +189,10 @@ class EntryResource extends AbstractDatabaseResource
 
     private function setCover(Context $context, Entry $entry): void
     {
+        // The team changes its picture only while entries are open, like the rest of the entry.
+        if (! $this->writer->canModerate($context->getActor(), $entry)) {
+            $this->writer->edit($entry, $context->getActor());
+        }
         $old = $entry->cover;
         $entry->cover = $this->covers->store($context->request->getUploadedFiles()['cover'] ?? null);
         $entry->save();
