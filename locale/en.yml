@@ -302,6 +302,7 @@ ernestdefoe-rosette:
       category_awards: Give an award for the best entry on each criterion
       fair_play: Fair play
       hide_entrants: Hide who made each entry until results
+      hide_entrants_help: Discussions and Garage builds still show who made them.
       require_open: Members must open an entry before rating it
       least_rated_first: Show the least-rated entries first
       least_rated_first_help: Members who rate more see their own entry shown more.

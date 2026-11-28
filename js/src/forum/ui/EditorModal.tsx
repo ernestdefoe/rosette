@@ -367,7 +367,7 @@ export default class EditorModal extends FormModal<Attrs> {
     return (
       <fieldset>
         <legend>{t('editor.fair_play')}</legend>
-        {this.check('hideEntrants', t('editor.hide_entrants'))}
+        {this.check('hideEntrants', t('editor.hide_entrants'), t('editor.hide_entrants_help'))}
         {this.check('requireOpen', t('editor.require_open'))}
         {this.check('leastRatedFirst', t('editor.least_rated_first'), t('editor.least_rated_first_help'))}
         {this.check('trimOutliers', t('editor.trim'), t('editor.trim_help'))}

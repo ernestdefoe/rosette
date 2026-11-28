@@ -61,7 +61,7 @@ export default class EntryCard extends Component<Attrs> {
   private team(entry: Entry): Mithril.Children[] {
     const owner = entry.user();
     if (!owner) return [];
-    const mates = (entry.members() || []).filter((m) => m && m.status() === 'accepted').map((m) => m!.user());
+    const mates = (entry.members() || []).filter((member) => member && member.status() === 'accepted').map((member) => member!.user());
     return [owner, ...mates].filter(Boolean).map((user, i) => [i ? ', ' : null, username(user!)]);
   }
 

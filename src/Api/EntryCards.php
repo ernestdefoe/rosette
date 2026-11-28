@@ -37,7 +37,7 @@ class EntryCards
         }
         $this->queue($request, 'files', $entry->upload_id);
 
-        return fn (): ?array => $this->resolve($request, 'files', (int) $entry->upload_id, fn (array $ids): array => $this->files->cards($ids));
+        return fn (): ?array => $this->card($request, 'files', (int) $entry->upload_id, fn (array $ids): array => $this->files->cards($ids));
     }
 
     public function build(Entry $entry, User $viewer, ServerRequestInterface $request): ?\Closure
@@ -47,7 +47,7 @@ class EntryCards
         }
         $this->queue($request, 'builds', $entry->build_id);
 
-        return fn (): ?array => $this->resolve($request, 'builds', (int) $entry->build_id, fn (array $ids): array => $this->builds->cards($viewer, $ids));
+        return fn (): ?array => $this->card($request, 'builds', (int) $entry->build_id, fn (array $ids): array => $this->builds->cards($viewer, $ids));
     }
 
     /** Gives, renames or (empty) removes an entry's honorable mention. */
@@ -79,7 +79,7 @@ class EntryCards
      * @param \Closure(list<int>): array<int, array<string, mixed>> $load
      * @return array<string, mixed>|null
      */
-    private function resolve(ServerRequestInterface $request, string $kind, int $id, \Closure $load): ?array
+    private function card(ServerRequestInterface $request, string $kind, int $id, \Closure $load): ?array
     {
         $state = $this->state[$request];
         $missing = array_keys(array_diff_key($state[$kind], $state['loaded'][$kind]));

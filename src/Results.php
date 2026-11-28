@@ -106,6 +106,7 @@ class Results
         $ratings = Rating::query()->where('contest_id', $contest->id)->whereNull('voided_at')
             ->select(['id', 'entry_id', 'criterion_id', 'user_id', 'value', 'is_judge'])->lazyById(2000)
             ->map(fn (Rating $r): array => ['entry' => $r->entry_id, 'criterion' => $r->criterion_id, 'user' => $r->user_id, 'value' => $r->value, 'judge' => $r->is_judge]);
+        // A count per entry: the one aggregate here, no user input in it.
         $votes = Ids::map(Vote::query()->where('contest_id', $contest->id)->whereNull('voided_at')->groupBy('entry_id')
             ->selectRaw('entry_id, count(*) as n')->pluck('n', 'entry_id'));
 

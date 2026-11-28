@@ -197,7 +197,7 @@ export default class EntryModal extends FormModal<Attrs> {
           <UserPicker
             id="rosette-invite"
             placeholder={tx('entry_form.invite')}
-            exclude={[String(app.session.user?.id()), ...members.map((m) => String((m.user() || null)?.id()))]}
+            exclude={[String(app.session.user?.id()), ...members.map((member) => String((member.user() || null)?.id()))]}
             onpick={(user: User) => this.invite(entry, user)}
           />
         )}

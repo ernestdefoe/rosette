@@ -65,7 +65,7 @@ class DiscussionFields
         $this->state[$request] = $state;
 
         return function () use ($request, $discussion, $actor): ?array {
-            $contest = $this->resolve($request, (int) $discussion->id);
+            $contest = $this->contestOf($request, (int) $discussion->id);
             // A draft is only the organiser's (and managers') business.
             $hidden = $contest !== null && $contest['phase'] === 'draft' && $contest['userId'] !== $actor->id && ! $actor->hasPermission('rosette.manage');
 
@@ -74,7 +74,7 @@ class DiscussionFields
     }
 
     /** @return array{id: int, kind: string, phase: string, userId: int|null}|null */
-    private function resolve(ServerRequestInterface $request, int $id): ?array
+    private function contestOf(ServerRequestInterface $request, int $id): ?array
     {
         $state = $this->state[$request];
         $missing = array_keys(array_diff_key($state['queued'], $state['loaded']));
