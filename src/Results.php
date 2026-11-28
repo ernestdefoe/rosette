@@ -1,0 +1,137 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ErnestDefoe\Rosette;
+
+use Carbon\Carbon;
+use ErnestDefoe\Rosette\Enum\Phase;
+use ErnestDefoe\Rosette\Event\ContestFinalized;
+use ErnestDefoe\Rosette\Event\ResultsPublished;
+use ErnestDefoe\Rosette\Scoring\Placer;
+use ErnestDefoe\Rosette\Scoring\Scorer;
+use ErnestDefoe\Rosette\Job\NotifyJudging;
+use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Contracts\Queue\Queue;
+
+/**
+ * Writes results when judging closes, again when staff change something while they are provisional,
+ * and makes them final (prizes, alerts) when the provisional window ends.
+ *
+ * Each step is claimed with a conditional UPDATE, so the scheduler and a visitor opening the contest
+ * at the same moment can't both do it. Without the scheduler, the first person to open the contest
+ * after a step is due takes it (catchUp()).
+ *
+ * The whole contest is scored in a handful of queries whatever its size: entries, ratings (streamed),
+ * votes grouped, then one upsert for every entry's place and one insert for the category awards.
+ */
+class Results
+{
+    public function __construct(
+        private readonly Scorer $scorer,
+        private readonly Placer $placer,
+        private readonly Dispatcher $events,
+        private readonly Queue $queue,
+    ) {
+    }
+
+    public function catchUp(Contest $contest): void
+    {
+        $phase = $contest->phase();
+        if ($phase === Phase::Judging && $contest->judging_notified_at === null) {
+            $this->openJudging($contest);
+        }
+        if ($phase->hasResults() && $contest->results_at === null) {
+            $this->decide($contest);
+        }
+        if ($phase === Phase::Final && $contest->final_at === null && $contest->results_at !== null) {
+            $this->finalize($contest);
+        }
+    }
+
+    public function decide(Contest $contest): void
+    {
+        $now = Carbon::now();
+        $claimed = Contest::query()->whereKey($contest->id)->whereNull('results_at')
+            ->where(fn ($q) => $q->whereNull('deciding_at')->orWhere('deciding_at', '<', $now->copy()->subMinutes(10)))
+            ->update(['deciding_at' => $now]);
+        if ($claimed !== 1) {
+            return;
+        }
+
+        try {
+            $this->write($contest);
+        } finally {
+            Contest::query()->whereKey($contest->id)->update(['deciding_at' => null]);
+        }
+        $contest->results_at = $now;
+        Contest::query()->whereKey($contest->id)->update(['results_at' => $now]);
+        $this->events->dispatch(new ResultsPublished($contest));
+    }
+
+    private function openJudging(Contest $contest): void
+    {
+        $now = Carbon::now();
+        $claimed = Contest::query()->whereKey($contest->id)->whereNull('judging_notified_at')->update(['judging_notified_at' => $now]);
+        $contest->judging_notified_at = $now;
+        if ($claimed === 1) {
+            $this->queue->push(new NotifyJudging($contest->id));
+        }
+    }
+
+    /** Staff voided a rating or disqualified an entry: results out but not final are worked out again. */
+    public function redecide(Contest $contest): void
+    {
+        if ($contest->results_at !== null && $contest->final_at === null) {
+            $this->write($contest);
+        }
+    }
+
+    public function finalize(Contest $contest): void
+    {
+        $claimed = Contest::query()->whereKey($contest->id)->whereNull('final_at')->update(['final_at' => Carbon::now()]);
+        if ($claimed !== 1) {
+            return;
+        }
+        $contest->final_at = Carbon::now();
+        $this->events->dispatch(new ContestFinalized($contest));
+    }
+
+    private function write(Contest $contest): void
+    {
+        $contest->load('criteria');
+        $entries = $contest->entries()->get(['id', 'contest_id', 'type', 'title', 'approved_at', 'disqualified_at', 'rater_count']);
+        $live = $entries->filter(fn (Entry $e): bool => $e->isLive());
+
+        $ratings = Rating::query()->where('contest_id', $contest->id)->whereNull('voided_at')
+            ->select(['id', 'entry_id', 'criterion_id', 'user_id', 'value', 'is_judge'])->lazyById(2000)
+            ->map(fn (Rating $r): array => ['entry' => $r->entry_id, 'criterion' => $r->criterion_id, 'user' => $r->user_id, 'value' => $r->value, 'judge' => $r->is_judge]);
+        $votes = Ids::map(Vote::query()->where('contest_id', $contest->id)->whereNull('voided_at')->groupBy('entry_id')
+            ->selectRaw('entry_id, count(*) as n')->pluck('n', 'entry_id'));
+
+        $standings = $this->scorer->score($contest->sheet(), Ids::list($live->modelKeys()), $ratings, $votes);
+        $places = $this->placer->places($standings);
+
+        $rows = $entries->map(fn (Entry $e): array => [
+            'id' => $e->id, 'contest_id' => $e->contest_id, 'type' => $e->type->value, 'title' => $e->title,
+            'placement' => $places[$e->id] ?? null,
+            'score' => isset($standings[$e->id]) ? $standings[$e->id]->score : null,
+            'judge_score' => isset($standings[$e->id]) ? $standings[$e->id]->judge : null,
+            'community_score' => isset($standings[$e->id]) ? $standings[$e->id]->community : null,
+        ])->values()->all();
+        if ($rows !== []) {
+            Entry::query()->upsert($rows, ['id'], ['placement', 'score', 'judge_score', 'community_score']);
+        }
+
+        Award::query()->where('contest_id', $contest->id)->whereNotNull('criterion_id')->delete();
+        if ($contest->category_awards) {
+            $awards = [];
+            foreach ($this->placer->awards($standings, Ids::list($contest->criteria->modelKeys())) as $criterion => $entryIds) {
+                foreach ($entryIds as $entryId) {
+                    $awards[] = ['contest_id' => $contest->id, 'entry_id' => $entryId, 'criterion_id' => $criterion, 'created_at' => Carbon::now()];
+                }
+            }
+            Award::query()->insert($awards);
+        }
+    }
+}

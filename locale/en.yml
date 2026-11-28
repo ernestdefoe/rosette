@@ -1,0 +1,67 @@
+ernestdefoe-rosette:
+  api:
+    default_criterion: Overall
+    jam_criteria:
+      fun: Fun
+      theme: Theme
+      polish: Polish
+    invalid:
+      schedule: "The dates are out of order: entries open, then close, then judging closes."
+      criteria: Add one to eight criteria, with weights that add up to 100%.
+      judges: Pick at least one judge, or let the community decide.
+      entryTypes: Pick at least one kind of entry this forum supports.
+      locked: Scoring can't change once judging has started.
+      entry_type: This contest doesn't take that kind of entry.
+      discussion: Pick a discussion you started (not the contest's own).
+      discussion_tag: That discussion isn't in the tag this contest asks for.
+      url: Enter a full web address, starting with http:// or https://.
+      host: This contest only takes links to the sites its organiser listed.
+      file_not_yours: Pick a file you uploaded.
+      file_too_big: That file is bigger than this contest allows.
+      build: Pick one of your Garage builds.
+      rating: Rate every criterion.
+      discussion_taken: This discussion can't hold a contest. It may have one already, or it isn't yours.
+    refused:
+      guest: Log in to take part.
+      permission: You don't have permission to do that.
+      closed: This contest isn't taking entries.
+      groups: This contest is limited to some groups.
+      judge: Judges can't enter.
+      not_judging: Rating opens when judging starts.
+      judges_only: In this contest, only the judges score.
+      own: You can't rate your own entry.
+      not_live: This entry isn't open for rating.
+      not_opened: Open the entry before you rate it.
+      age: Your account is too new to rate in this contest.
+      posts: You need more posts to rate in this contest.
+      trust: You need a higher trust level to rate in this contest.
+      limit: You've entered as many times as this contest allows.
+      frozen: Entries are closed, so this can't change any more.
+      use_votes: This contest uses votes, not ratings.
+      use_ratings: This contest uses ratings, not votes.
+      no_votes_left: You've used all your votes. Take one back to vote for this.
+      team_full: This team is full.
+      invitee: That member can't join this team.
+    cover:
+      missing: Choose a picture.
+      too_big: That picture is too big. Use one under 8 MB.
+      type: Use a JPEG, PNG or WebP picture.
+      unreadable: That picture couldn't be read.
+
+  email:
+    place:
+      1: 1st
+      2: 2nd
+      3: 3rd
+      4: "{n}th"
+    results:
+      subject: "Results are in for {title}"
+      body: "The results of **{title}** are final. See how everyone did: {url}"
+      placed_subject: "You placed {place} in {title}"
+      placed_body: "Congratulations! Your entry placed **{place}** in **{title}**. See the results: {url}"
+
+  admin:
+    badges:
+      wins: Contests won (Rosette)
+      podiums: Top-three finishes (Rosette)
+      entries: Contest entries (Rosette)

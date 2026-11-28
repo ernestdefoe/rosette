@@ -1,0 +1,110 @@
+{
+    "name": "ernestdefoe/rosette",
+    "description": "Rosette: contests and game jams for Flarum. Members enter a discussion, a link, a file or a Garage build; judges and the community score them on weighted criteria; winners get a podium, category awards and prizes.",
+    "keywords": [
+        "flarum",
+        "flarum-extension",
+        "contest",
+        "game jam",
+        "competition",
+        "judging",
+        "voting",
+        "awards"
+    ],
+    "type": "flarum-extension",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Ernest Defoe",
+            "email": "ernestdefoe@gmail.com"
+        }
+    ],
+    "homepage": "https://github.com/ernestdefoe/rosette",
+    "support": {
+        "issues": "https://github.com/ernestdefoe/rosette/issues",
+        "source": "https://github.com/ernestdefoe/rosette"
+    },
+    "funding": [
+        {
+            "type": "other",
+            "url": "https://buymeacoffee.com/ernestdefoe"
+        }
+    ],
+    "require": {
+        "php": "^8.3",
+        "flarum/core": "^2.0",
+        "intervention/image": "^3.0"
+    },
+    "suggest": {
+        "fof/upload": "Members can enter a file they upload.",
+        "ernestdefoe/garage": "Members can enter one of their Garage builds.",
+        "ernestdefoe/trust-levels": "Only members from a trust level up can rate or vote.",
+        "fof/badges": "A badge for the winners, and badge triggers for contests won, podium finishes and entries.",
+        "fof/gamification": "Points for first, second and third place.",
+        "flarum/tags": "Discussion entries can be limited to one tag.",
+        "flarum/gdpr": "A member's ratings, votes and notes are in their data export.",
+        "ernestdefoe/shutter": "Photo contests. With both installed, Rosette's sidebar link reads Challenges."
+    },
+    "autoload": {
+        "psr-4": {
+            "ErnestDefoe\\Rosette\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "ErnestDefoe\\Rosette\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "flarum-extension": {
+            "title": "Rosette",
+            "category": "feature",
+            "icon": {
+                "name": "fas fa-award",
+                "backgroundColor": "#c8324b",
+                "color": "#fff"
+            },
+            "optional-dependencies": [
+                "flarum/tags",
+                "flarum/gdpr",
+                "fof/upload",
+                "fof/badges",
+                "fof/gamification",
+                "ernestdefoe/garage",
+                "ernestdefoe/trust-levels",
+                "ernestdefoe/shutter"
+            ]
+        }
+    },
+    "require-dev": {
+        "flarum/phpstan": "^2.0",
+        "flarum/tags": "^2.0",
+        "flarum/testing": "^2.0",
+        "phpstan/phpstan-strict-rules": "^2.0"
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "phpstan/extension-installer": false
+        }
+    },
+    "scripts": {
+        "test": [
+            "@test:unit",
+            "@test:integration"
+        ],
+        "test:unit": "phpunit -c tests/phpunit.unit.xml",
+        "test:integration": "phpunit -c tests/phpunit.integration.xml",
+        "test:setup": "@php tests/integration/setup.php",
+        "analyse:phpstan": "phpstan analyse"
+    },
+    "scripts-descriptions": {
+        "test": "Runs all tests.",
+        "test:unit": "Runs the unit tests.",
+        "test:integration": "Runs all integration tests.",
+        "test:setup": "Sets up a database for use with integration tests. Execute this only once.",
+        "analyse:phpstan": "Run static analysis"
+    },
+    "minimum-stability": "beta",
+    "prefer-stable": true
+}

@@ -1,0 +1,105 @@
+<?php
+
+// Classes of optional extensions that aren't installed for analysis. Only what Rosette calls.
+
+namespace FoF\Upload {
+    /**
+     * @property int $id
+     * @property int $actor_id
+     * @property int $size
+     * @property string $base_name
+     * @property string $url
+     * @property string $type
+     */
+    class File extends \Flarum\Database\AbstractModel
+    {
+    }
+}
+
+namespace FoF\Badges {
+    /** @property int $id */
+    class Badge extends \Flarum\Database\AbstractModel
+    {
+    }
+
+    class UserBadge
+    {
+        public const GRANTED_BY_SYSTEM = 'system';
+    }
+
+    class BadgeAwarder
+    {
+        public function award(\Flarum\User\User $user, Badge $badge, ?string $grantedBy = null): void
+        {
+        }
+    }
+}
+
+namespace FoF\Badges\Trigger {
+    interface MetricInterface
+    {
+        public function getType(): string;
+
+        public function getTranslationKey(): string;
+
+        /** @return array<class-string, callable> */
+        public function getEventTriggers(): array;
+
+        /** @param array<string, mixed> $config */
+        public function getValue(\Flarum\User\User $user, array $config = []): int;
+
+        public function isBoolean(): bool;
+
+        /** @return array<string, mixed> */
+        public function getConfigFields(): array;
+
+        /** @return list<string> */
+        public function getExtensionDependencies(): array;
+    }
+
+    class MetricManager
+    {
+        public function register(MetricInterface $metric): void
+        {
+        }
+    }
+
+    class TriggerEvaluator
+    {
+        /** @return list<\FoF\Badges\Badge> */
+        public function evaluateForEvent(\Flarum\User\User $user, string $event): array
+        {
+            return [];
+        }
+    }
+}
+
+namespace ErnestDefoe\Garage {
+    /**
+     * @property int $id
+     * @property string $title
+     * @property string $slug
+     * @property string $stage
+     * @property list<array<string, mixed>>|null $photos
+     */
+    class Build extends \Flarum\Database\AbstractModel
+    {
+        use \Flarum\Database\ScopeVisibilityTrait;
+
+        /** @param \Illuminate\Database\Eloquent\Builder<self> $query */
+        public function scopeFeaturing(\Illuminate\Database\Eloquent\Builder $query, \Flarum\User\User|int $user): void
+        {
+        }
+    }
+}
+
+namespace ErnestDefoe\Garage\Storage {
+    class Photos
+    {
+        /** @return array{url: string, small: string, w: int|null, h: int|null}|null */
+        public function present(mixed $photo): ?array
+        {
+            return null;
+        }
+    }
+}
