@@ -8,12 +8,12 @@ const css = `
 .Rosette{--r-rose:#c8324b;--r-rose-soft:color-mix(in srgb,var(--r-rose) 12%,var(--body-bg));--r-line:var(--control-bg);--r-gold:#d4a21a;--r-silver:#9aa4b1;--r-bronze:#b5733e;--r-ok:#1f7a4d;color:var(--text-color)}
 html[data-theme^=dark] .Rosette{--r-rose:#ef6b80;--r-ok:#5fcf95}
 .Rosette *{min-width:0}
-.Rosette h1,.Rosette h2,.Rosette h3{color:var(--text-color)}
 .Rosette-hero{border:1px solid var(--r-line);border-radius:12px;overflow:hidden;background:var(--body-bg);margin-bottom:20px}
 .Rosette-heroArt{position:relative;min-height:140px;display:flex;align-items:flex-end;padding:18px 22px;color:#fff;background:linear-gradient(120deg,#13233f,#2c4a77 55%,#c8324b)}
 .Rosette-heroArt .Rosette-ribbon{position:absolute;right:18px;top:12px}
-.Rosette-heroArt h1{margin:6px 0 0;font-size:clamp(24px,4vw,34px);line-height:1.1;color:#fff}
-.Rosette-heroArt h1 a{color:#fff}
+.Rosette-heroArt h1{margin:6px 0 0;font-size:clamp(24px,4vw,34px);line-height:1.1}
+html:not(#x-hi) .Rosette .Rosette-heroArt h1,html:not(#x-hi) .Rosette .Rosette-heroArt h1 a{color:#fff;text-decoration:none}
+html:not(#x-hi) .Rosette h2,html:not(#x-hi) .Rosette h3{color:var(--text-color)}
 .Rosette-pill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;background:var(--control-bg);color:var(--control-color);white-space:nowrap}
 .Rosette-heroArt .Rosette-pill{background:rgba(255,255,255,.2);color:#fff}
 .Rosette-heroBody{padding:16px 22px;display:grid;gap:14px}
