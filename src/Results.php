@@ -118,9 +118,10 @@ class Results
             'score' => isset($standings[$e->id]) ? $standings[$e->id]->score : null,
             'judge_score' => isset($standings[$e->id]) ? $standings[$e->id]->judge : null,
             'community_score' => isset($standings[$e->id]) ? $standings[$e->id]->community : null,
+            'criteria_scores' => isset($standings[$e->id]) ? json_encode(array_map(fn (float $v): float => round($v, 2), $standings[$e->id]->criteria)) : null,
         ])->values()->all();
         if ($rows !== []) {
-            Entry::query()->upsert($rows, ['id'], ['placement', 'score', 'judge_score', 'community_score']);
+            Entry::query()->upsert($rows, ['id'], ['placement', 'score', 'judge_score', 'community_score', 'criteria_scores']);
         }
 
         Award::query()->where('contest_id', $contest->id)->whereNotNull('criterion_id')->delete();

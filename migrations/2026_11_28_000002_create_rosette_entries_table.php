@@ -29,6 +29,8 @@ return Migration::createTable('rosette_entries', function (Blueprint $table) {
     $table->double('score')->nullable();
     $table->double('judge_score')->nullable();
     $table->double('community_score')->nullable();
+    // Each criterion's score (0–100) as JSON, written with the results: the bars and the category awards.
+    $table->text('criteria_scores')->nullable();
     $table->unsignedInteger('rater_count')->default(0);
     $table->char('ip_hash', 16)->nullable();
     $table->timestamps();

@@ -26,6 +26,7 @@ class ForumFields
     {
         return [
             Schema\Boolean::make('rosetteCanRun')->get(fn ($forum, Context $context): bool => $this->gate->canRun($context->getActor())),
+            Schema\Boolean::make('rosetteCanManage')->get(fn ($forum, Context $context): bool => $context->getActor()->hasPermission('rosette.manage')),
             Schema\Boolean::make('rosetteCanAttachPrizes')->get(fn ($forum, Context $context): bool => $context->getActor()->hasPermission('rosette.prizes')),
             Schema\Boolean::make('rosetteNav')->get(fn (): bool => (bool) $this->settings->get('ernestdefoe-rosette.show_nav') && $this->count->get() > 0),
             // "Contests", or "Challenges" next to Shutter's photo contests.

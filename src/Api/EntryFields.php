@@ -79,6 +79,7 @@ trait EntryFields
             Schema\Number::make('judgeScore')->nullable()->visible($shown)->get(fn (Entry $e): ?float => self::round($e->judge_score)),
             Schema\Number::make('communityScore')->nullable()->visible($shown)->get(fn (Entry $e): ?float => self::round($e->community_score)),
             Schema\Integer::make('raterCount')->visible($counts),
+            Schema\Arr::make('criterionScores')->visible($shown)->get(fn (Entry $e): array => $e->criteria_scores ?? []),
             Schema\Arr::make('awards')->visible($shown)
                 ->get(fn (Entry $e): array => $e->awards->whereNotNull('criterion_id')->map(fn (Award $a): int => (int) $a->criterion_id)->values()->all()),
             // Notes from raters, for the team once results are out (judges by name, the community unnamed).

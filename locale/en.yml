@@ -60,7 +60,311 @@ ernestdefoe-rosette:
       placed_subject: "You placed {place} in {title}"
       placed_body: "Congratulations! Your entry placed **{place}** in **{title}**. See the results: {url}"
 
+
+  forum:
+    nav:
+      contests: Contests
+      challenges: Challenges
+    kind:
+      contest: Contest
+      jam: Game jam
+    phase:
+      draft: Draft
+      upcoming: Opening soon
+      submissions: Taking entries
+      grace: Last call for entries
+      judging: Judging
+      provisional: Results under review
+      final: Results are final
+    place:
+      1: 1st
+      2: 2nd
+      3: 3rd
+      4: "{n}th"
+    type:
+      discussion: Discussion
+      link: Link
+      file: File
+      build: Garage build
+    step:
+      upcoming: Announced
+      submissions: Entries
+      judging: Judging
+      results: Results
+    time:
+      days_hours: "{days} d {hours} h"
+      hours_minutes: "{hours} h {minutes} min"
+      minutes: "{minutes} min"
+      left: "{time} left"
+      provisional: "Final {time}"
+    card:
+      open: Open contest
+      setup: Finish setting up
+    composer:
+      add: Contest
+      contest: Contest ✓
+      jam: Game jam ✓
+      title: Make this discussion a contest
+      help: Your discussion becomes the contest's home. You finish the settings on the contest page after posting.
+      contest_help: Members enter their work and the community or judges score it.
+      jam_help: Members make something in a set time, on a theme kept secret until it starts.
+      remove: Not a contest
+    settings:
+      rosetteJudging: Judging opens in a contest I entered or judge
+      rosetteResults: Results of a contest I entered
+      rosetteTeam: Someone invites me to their team
+    notifications:
+      judging: "Judging is open in {title}"
+      judge: "Your scores are wanted in {title}"
+      results: "Results are in for {title}"
+      placed: "You placed {place} in {title}!"
+      team: "{name} invited you to their team in {title}"
+    page:
+      title: Contest
+      gone: This contest doesn't exist, or you can't see it.
+    tabs:
+      results: Results
+      entries: Entries
+    hero:
+      theme: "Theme: {theme}"
+      theme_secret: The theme is revealed when entries open.
+      entries: "{n} {count, plural, one {entry} other {entries}}"
+      judges: "Judges: {names}"
+      teams: "Teams of up to {n}"
+      types: "Entries: {types}"
+      format:
+        judges: "Judges decide."
+        community: "The community decides."
+        mixed: "Judges {judges}%, community {community}%."
+      style:
+        ratings: Everyone rates each entry on every criterion.
+        votes: Everyone has a few votes to give.
+    panel:
+      opens: "Entries open in {time}."
+      submissions: "Entries close in {time}."
+      grace: "Last call: late entries are taken for {time}."
+      enter: Enter
+      entered: You're in. You can edit your entry until entries close.
+      enter_help: Enter your work before the deadline.
+      judging: "Judging closes in {time}."
+      rated: "You've rated {rated} of {total} entries."
+      judge_progress: "You've scored {rated} of {total} entries."
+      votes_left: "You have {count, plural, one {# vote} other {# votes}} left."
+      rate_next: Rate next entry
+      rate_to_be_rated: The more you rate, the more often your own entry is shown to others.
+      all_rated: You've rated every entry you can. Thank you!
+      provisional: "Results are being reviewed. They're final in {time}, and prizes are given then."
+      final: Results are final.
+    organiser:
+      title: You run this contest
+      draft: This contest is a draft. Only you and moderators can see it.
+      pending: "{count, plural, one {# entry is} other {# entries are}} waiting for your approval."
+      judges: "Judges: {list}"
+      settings: Settings
+      fair_play: Fair play
+      publish: Publish
+      published: The contest is published.
+    entries:
+      none: No entries yet.
+      not_yet: Entries open soon.
+      hidden: Who made each entry stays hidden until results. Each member sees the entries in their own order.
+      more: Load more
+    entry:
+      hidden: Entrant hidden
+      late: Late
+      pending: Waiting for approval
+      disqualified: Disqualified
+      open: Open
+      yours: Your entry
+      rated: Rated
+      voted: Voted
+      open_first: Open it to rate
+      edit: Edit
+      rate: Rate
+      score: Score
+      change: Change
+      vote: Vote
+      unvote: Take back vote
+    refused:
+      guest: Log in to take part.
+      permission: You don't have permission to do that.
+      closed: This contest isn't taking entries.
+      groups: This contest is limited to some groups.
+      judge: Judges can't enter.
+      not_judging: Rating opens when judging starts.
+      judges_only: In this contest, only the judges score.
+      own: You can't rate your own entry.
+      not_live: This entry isn't open for rating.
+      not_opened: Open the entry before you rate it.
+      age: Your account is too new to rate in this contest.
+      posts: You need more posts to rate in this contest.
+      trust: You need a higher trust level to rate in this contest.
+    rate:
+      open: Open the entry
+      opened: You opened this entry
+      source: Source code
+      value: "{n} of {scale}"
+      note: A note for the team (optional)
+      note_judge: A note for the team (optional, shown with your name once results are out)
+      clear: Take back my rating
+      save: Save
+      save_next: Save and rate next
+    entry_form:
+      title: Enter the contest
+      edit_title: Your entry
+      type: What are you entering?
+      name: Title
+      description: Short description
+      cover: Cover picture (optional)
+      cover_help: A JPEG, PNG or WebP under 8 MB. It's cropped to 16:9.
+      url: Link to your entry
+      hosts: "This contest takes links to: {hosts}"
+      source: Link to the source (optional)
+      file: Your file
+      file_help: "Uploaded through the forum's file uploads, up to {mb} MB."
+      file_chosen: "Chosen: {name}"
+      uploading: Uploading…
+      discussion: One of your discussions
+      build: One of your Garage builds
+      loading: Loading…
+      choose: Choose…
+      none_discussion: You haven't started a discussion you could enter.
+      none_build: You don't have a Garage build yet.
+      team: "Team (up to {size})"
+      team_full: Your team is full.
+      invite: Invite a member by name
+      invited: invited
+      remove: "Remove {name}"
+      submit: Submit entry
+      save: Save
+      withdraw: Withdraw entry
+      withdraw_confirm: Withdraw your entry? Its ratings are deleted too.
+    picker:
+      results: Members
+    editor:
+      title: Contest settings
+      save: Save settings
+      basics: Kind and theme
+      theme: Theme
+      theme_help: For a game jam, the theme stays secret until entries open.
+      schedule: Schedule
+      opens: Entries open
+      closes: Entries close
+      grace: Late entries for (minutes)
+      grace_help: Entries made in this time are taken and marked late.
+      judging_closes: Judging closes
+      provisional: Review results for (hours)
+      provisional_help: Results show as under review while staff check them; prizes are given when the review ends.
+      entries: Entries
+      type_help:
+        link: A game, a page or a video on another site.
+        discussion: One of the member's own discussions.
+        file: A file uploaded through FoF Upload.
+        build: One of the member's Garage builds.
+      team_size: Team size
+      entries_per_member: Entries per member
+      file_max: Largest file (MB)
+      hosts: Allowed sites for links
+      hosts_help: Leave empty to take links to any site.
+      moderate: Approve each entry before it shows
+      enter_groups: Who can enter
+      vote_groups: Who can rate or vote
+      groups_help: None ticked means everyone with the permission.
+      judging: Judging
+      locked: Scoring can't change once judging has started.
+      format:
+        judges: Judges
+        community: Community
+        mixed: Judges and community
+      mix: "Judges {judges}% · community {community}%"
+      judges: Judges
+      add_judge: Add a judge by name
+      remove_judge: "Remove {name}"
+      normalize: Even out harsh and generous judges
+      normalize_help: Each judge's scores are put on the same footing before they're averaged.
+      style:
+        ratings: Rate every criterion
+        votes: Give votes
+      votes_per_member: Votes per member
+      min_ratings: Ratings needed to be ranked
+      min_ratings_help: Entries with fewer are listed but not ranked.
+      scale: Scale
+      scale_of:
+        5: 1 to 5
+        10: 1 to 10
+      criteria: Criteria and weights
+      criterion_name: Criterion
+      criterion_weight: Weight (%)
+      remove_criterion: "Remove {name}"
+      add_criterion: Add a criterion
+      total_ok: "Weights add up to 100%"
+      total_bad: "Weights add up to {total}%: they need to make 100%"
+      category_awards: Give an award for the best entry on each criterion
+      fair_play: Fair play
+      hide_entrants: Hide who made each entry until results
+      require_open: Members must open an entry before rating it
+      least_rated_first: Show the least-rated entries first
+      least_rated_first_help: Members who rate more see their own entry shown more.
+      trim: Drop the top and bottom 10% of ratings
+      trim_help: Once an entry has 10 ratings.
+      live_counts: Show rating counts while judging
+      voter_days: Raters' account age (days)
+      voter_posts: Raters' post count
+      voter_trust: Lowest trust level
+      voter_trust_help: Needs Trust Levels.
+      prizes: Prizes
+      badge: Winner's badge
+      no_badge: No badge
+      points: "Points for place {place}"
+      prizes_help: Prizes are given when results are final.
+    fair_play:
+      title: Fair play
+      help: Ratings and votes worth a second look. Nothing is removed on its own; you decide, and each change is logged.
+      none: Nothing looks unusual.
+      void: Void
+      restore: Restore
+      reason:
+        same_network: same network as the entrant
+        shared_network: 3+ raters from one network
+        new_account: account made during the contest
+        mutual: entrants who backed each other
+        burst: many ratings in a few minutes
+    results:
+      none: No entry was ranked.
+      every: Every entry
+      entry: Entry
+      team: Team
+      score: Score
+      judges: Judges
+      community: Community
+      ratings: Ratings
+      votes: Votes
+      unranked: Not ranked
+      best: "Best {criterion}"
+      how:
+        ratings: "Scores run from 0 to 100. Community scores use a Bayesian average, so an entry with few ratings can't jump the table; entries with fewer than {min} ratings are listed but not ranked."
+        votes: Scores run from 0 to 100, as a share of the most votes any entry got.
+    list:
+      new: New contest
+      running: Running
+      results: Results
+      drafts: Drafts
+      empty: No contests yet.
+      opens: "Opens in {time}"
+      closes: "Entries close in {time}"
+      judging: "Judging closes in {time}"
+    profile:
+      none: No contest entries yet.
   admin:
+    show_nav: Show the contests link in the sidebar
+    show_nav_help: Once a contest exists.
+    permissions:
+      view: View contests
+      enter: Enter contests
+      rate: Rate and vote in contests
+      run: Run contests (their own)
+      manage: Manage every contest
+      prizes: Attach prizes to contests
     badges:
       wins: Contests won (Rosette)
       podiums: Top-three finishes (Rosette)

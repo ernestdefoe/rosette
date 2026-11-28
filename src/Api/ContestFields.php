@@ -23,7 +23,9 @@ trait ContestFields
     private function scheduleFields(): array
     {
         return [
-            Schema\Str::make('kind')->writableOnCreate()->in(['contest', 'jam']),
+            // Chosen when the contest is made; changeable while it is still a draft.
+            Schema\Str::make('kind')->in(['contest', 'jam'])
+                ->writable(fn (Contest $c, Context $context): bool => $context->creating() || ($c->published_at === null && $this->gate->canEdit($context->getActor(), $c))),
             Schema\Boolean::make('published')
                 ->get(fn (Contest $c): bool => $c->published_at !== null)
                 ->writable($this->editable())

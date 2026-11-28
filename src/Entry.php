@@ -35,6 +35,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property float|null $score
  * @property float|null $judge_score
  * @property float|null $community_score
+ * @property array<string, float>|null $criteria_scores
  * @property int $rater_count
  * @property string|null $ip_hash
  * @property Carbon $created_at
@@ -71,6 +72,7 @@ class Entry extends AbstractModel
         'score' => 'float',
         'judge_score' => 'float',
         'community_score' => 'float',
+        'criteria_scores' => 'array',
         'rater_count' => 'integer',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
