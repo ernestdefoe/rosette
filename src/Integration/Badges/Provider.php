@@ -6,15 +6,13 @@ namespace ErnestDefoe\Rosette\Integration\Badges;
 
 use ErnestDefoe\Rosette\Event\ContestFinalized;
 use Flarum\Foundation\AbstractServiceProvider;
-use Flarum\User\User;
-use FoF\Badges\BadgeAwarder;
 use FoF\Badges\Trigger\MetricManager;
-use FoF\Badges\Trigger\TriggerEvaluator;
 use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Contracts\Queue\Queue;
 
 /**
- * Rosette's three FoF Badges triggers, and the listener that evaluates them when results are final.
- * 🚨 FoF Badges' own listener only knows the events it knows, so Rosette asks the evaluator itself.
+ * Rosette's three FoF Badges triggers, evaluated (queued) when results are final.
+ * 🚨 FoF Badges has no listener of its own for other extensions' events, so Rosette asks the evaluator itself.
  * Registered only while fof/badges is enabled.
  */
 class Provider extends AbstractServiceProvider
@@ -30,16 +28,8 @@ class Provider extends AbstractServiceProvider
         });
     }
 
-    public function boot(Dispatcher $events, TriggerEvaluator $evaluator, BadgeAwarder $awarder): void
+    public function boot(Dispatcher $events, Queue $queue): void
     {
-        $events->listen(ContestFinalized::class, function (ContestFinalized $event) use ($evaluator, $awarder): void {
-            User::query()->whereIn('id', $event->entrants())->chunkById(100, function ($users) use ($evaluator, $awarder): void {
-                foreach ($users as $user) {
-                    foreach ($evaluator->evaluateForEvent($user, ContestFinalized::class) as $badge) {
-                        $awarder->award($user, $badge);
-                    }
-                }
-            });
-        });
+        $events->listen(ContestFinalized::class, fn (ContestFinalized $event) => $queue->push(new EvaluateBadges($event->contest->id)));
     }
 }
