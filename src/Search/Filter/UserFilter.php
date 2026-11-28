@@ -13,7 +13,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * `filter[user]=<id>`: entries a member is on (owner or accepted team mate), for their profile. Entries
- * still hiding who made them are left out unless the viewer is on the team or runs the contest, so a
+ * still hiding who made them are left out unless the viewer runs the contest (or it is their own profile), so a
  * profile can't unmask an anonymous entry.
  *
  * @implements FilterInterface<DatabaseSearchState>

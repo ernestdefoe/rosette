@@ -67,9 +67,11 @@ class Ballot
     public function unrate(User $actor, Entry $entry): void
     {
         $this->allowed($actor, $entry);
-        Rating::query()->where('entry_id', $entry->id)->where('user_id', $actor->id)->delete();
-        Note::query()->where('entry_id', $entry->id)->where('user_id', $actor->id)->delete();
-        $this->recount($entry);
+        $entry->getConnection()->transaction(function () use ($actor, $entry): void {
+            Rating::query()->where('entry_id', $entry->id)->where('user_id', $actor->id)->delete();
+            Note::query()->where('entry_id', $entry->id)->where('user_id', $actor->id)->delete();
+            $this->recount($entry);
+        });
     }
 
     public function vote(User $actor, Entry $entry, ?string $ipHash): void
@@ -102,7 +104,11 @@ class Ballot
         try {
             $vote->getConnection()->transaction(fn () => $vote->save());
         } catch (UniqueConstraintViolationException) {
-            // Already voted for it, or a second request took the same slot first: nothing to do.
+            // Voted for it already (a double click): done. Otherwise a second request took that slot first.
+            if (Vote::query()->where('entry_id', $entry->id)->where('user_id', $actor->id)->count() === 0) {
+                $this->fail('refused.no_votes_left');
+            }
+
             return;
         }
         $this->recount($entry);
@@ -128,10 +134,12 @@ class Ballot
     {
         $contest = $entry->contest;
         $at = $restore ? null : Carbon::now();
-        Rating::query()->where('entry_id', $entry->id)->where('user_id', $userId)->update(['voided_at' => $at]);
-        Vote::query()->where('entry_id', $entry->id)->where('user_id', $userId)->update(['voided_at' => $at]);
-        $this->contests->audit($contest, $actor, $restore ? 'restored' : 'voided', $entry->id, $userId, $reason);
-        $this->recount($entry);
+        $entry->getConnection()->transaction(function () use ($actor, $entry, $contest, $userId, $restore, $reason, $at): void {
+            Rating::query()->where('entry_id', $entry->id)->where('user_id', $userId)->update(['voided_at' => $at]);
+            Vote::query()->where('entry_id', $entry->id)->where('user_id', $userId)->update(['voided_at' => $at]);
+            $this->contests->audit($contest, $actor, $restore ? 'restored' : 'voided', $entry->id, $userId, $reason);
+            $this->recount($entry);
+        });
         $this->results->redecide($contest);
     }
 

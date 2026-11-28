@@ -32,10 +32,10 @@ class Picker
         }
 
         $given = $contest->least_rated_first
-            // How many entries each entrant rated: an aggregate the builder can't express without raw SQL; no user input in it.
-            ? Ids::map(Rating::query()->where('contest_id', $contest->id)->where('is_judge', false)->whereNull('voided_at')
+            // How many entries each entrant rated: the distinct (member, entry) pairs, counted per member.
+            ? Rating::query()->where('contest_id', $contest->id)->where('is_judge', false)->whereNull('voided_at')
                 ->whereIn('user_id', $candidates->pluck('user_id')->filter()->unique()->values()->all())
-                ->groupBy('user_id')->selectRaw('user_id, count(distinct entry_id) as n')->pluck('n', 'user_id'))
+                ->distinct()->get(['user_id', 'entry_id'])->countBy('user_id')->all()
             : [];
 
         $best = $candidates->sortBy(fn (Entry $e): array => [

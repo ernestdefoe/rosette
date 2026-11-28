@@ -12,6 +12,7 @@ import type Entry from '../models/Entry';
 import type EntryMember from '../models/EntryMember';
 import { t, tx } from '../util';
 import UserPicker from './UserPicker';
+import { has } from '../../common/runtime';
 
 interface Attrs extends IFormModalAttrs {
   contest: Contest;
@@ -241,6 +242,10 @@ export default class EntryModal extends FormModal<Attrs> {
     this.options = null;
     const api = app.forum.attribute<string>('apiUrl');
 
+    if (type === 'build' && !has('ernestdefoe-garage')) {
+      this.options = [];
+      return;
+    }
     const load =
       type === 'discussion'
         ? app.store
@@ -272,7 +277,7 @@ export default class EntryModal extends FormModal<Attrs> {
   }
 
   private upload(file: File | null): void {
-    if (!file) return;
+    if (!file || !has('fof-upload')) return;
     this.uploading = true;
     const body = new FormData();
     body.append('files[]', file, file.name);

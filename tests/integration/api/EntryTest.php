@@ -221,4 +221,21 @@ class EntryTest extends RosetteTestCase
         $this->assertSame(422, $status);
         $this->assertSame('invited', $this->database()->table('rosette_entry_members')->value('status'));
     }
+
+    #[Test]
+    public function each_invitation_is_its_own_alert(): void
+    {
+        $id = $this->contest(['team_size' => 3]);
+        $entry = $this->entryId(3, $id);
+        foreach ([4, 5] as $user) {
+            $this->send($this->request('POST', '/api/rosette-entry-members', ['authenticatedAs' => 3, 'json' => ['data' => [
+                'type' => 'rosette-entry-members',
+                'relationships' => ['entry' => ['data' => ['type' => 'rosette-entries', 'id' => (string) $entry]], 'user' => ['data' => ['type' => 'users', 'id' => (string) $user]]],
+            ]]]));
+        }
+
+        // The first invitation's alert is still there after the second was sent.
+        $alerts = $this->database()->table('notifications')->where('type', 'rosetteTeam')->where('is_deleted', false)->pluck('user_id')->all();
+        $this->assertEqualsCanonicalizing([4, 5], array_map(intval(...), $alerts));
+    }
 }

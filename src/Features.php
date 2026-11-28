@@ -25,7 +25,4 @@ class Features
 
     /** FoF Badges: a winner's badge. */
     public bool $badges = false;
-
-    /** FoF Gamification: points for the podium. */
-    public bool $gamification = false;
 }

@@ -90,4 +90,14 @@ class QueryCountTest extends RosetteTestCase
 
         $this->assertSame(1, $this->rosetteQueries());
     }
+
+    #[Test]
+    public function members_without_the_view_permission_learn_nothing_about_contests(): void
+    {
+        $this->contest();
+        $this->database()->table('group_permission')->where('permission', 'rosette.view')->delete();
+
+        $discussion = $this->json($this->get('/api/discussions/1', 4))['data']['attributes'];
+        $this->assertNull($discussion['rosetteContest'] ?? null);
+    }
 }

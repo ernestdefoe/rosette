@@ -38,7 +38,7 @@ class ResultsTest extends RosetteTestCase
     /** @return array<int, int|null> entry id => place */
     private function places(): array
     {
-        return array_map(fn ($p) => $p === null ? null : (int) $p, $this->database()->table('rosette_entries')->pluck('placement', 'id')->all());
+        return array_map(fn ($p) => $p === null ? null : (int) $p, $this->database()->table('rosette_entries')->orderBy('id')->pluck('placement', 'id')->all());
     }
 
     #[Test]

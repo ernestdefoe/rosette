@@ -25,5 +25,7 @@ class RosetteServiceProvider extends AbstractServiceProvider
         $this->container->singletonIf(TrustLevel::class);
         $this->container->singletonIf(BuildSource::class);
         $this->container->singletonIf(FileSource::class);
+        $this->container->singletonIf(Integration\BadgePrize::class);
+        $this->container->singletonIf(Integration\PointsPrize::class);
     }
 }

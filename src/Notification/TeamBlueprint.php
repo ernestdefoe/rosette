@@ -13,7 +13,7 @@ use Flarum\User\User;
 /** "Ana invited you to their team in Winter Jam." */
 class TeamBlueprint implements AlertableInterface, BlueprintInterface
 {
-    public function __construct(public readonly Discussion $discussion, public readonly User $from, public readonly int $contestId)
+    public function __construct(public readonly Discussion $discussion, public readonly User $from, public readonly int $contestId, public readonly int $memberId)
     {
     }
 
@@ -29,7 +29,8 @@ class TeamBlueprint implements AlertableInterface, BlueprintInterface
 
     public function getData(): mixed
     {
-        return ['contest' => $this->contestId];
+        // The invitation's own id: two invitations from one owner are two alerts, not one the syncer would merge.
+        return ['contest' => $this->contestId, 'member' => $this->memberId];
     }
 
     public static function getType(): string

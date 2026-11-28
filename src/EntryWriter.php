@@ -109,9 +109,11 @@ class EntryWriter
             EntryType::File => $this->checkFile($entry, $actor, $contest),
             EntryType::Build => $this->checkBuild($entry, $actor),
         };
-        if ($entry->type !== EntryType::Link) {
-            $entry->url = null;
-        }
+        // Only the column for this kind of entry keeps a value.
+        $entry->url = $entry->type === EntryType::Link ? $entry->url : null;
+        $entry->discussion_id = $entry->type === EntryType::Discussion ? $entry->discussion_id : null;
+        $entry->upload_id = $entry->type === EntryType::File ? $entry->upload_id : null;
+        $entry->build_id = $entry->type === EntryType::Build ? $entry->build_id : null;
         if ($entry->source_url !== null && ! $this->isWebUrl($entry->source_url)) {
             $this->fail('sourceUrl', 'invalid.url');
         }

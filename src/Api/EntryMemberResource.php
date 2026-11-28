@@ -127,7 +127,7 @@ class EntryMemberResource extends AbstractDatabaseResource
         /** @var Context $context */
         $discussion = $model->entry->contest->discussion;
         if ($discussion !== null && $model->user !== null) {
-            $this->notifications->sync(new TeamBlueprint($discussion, $context->getActor(), $model->entry->contest_id), [$model->user]);
+            $this->notifications->sync(new TeamBlueprint($discussion, $context->getActor(), $model->entry->contest_id, $model->id), [$model->user]);
         }
 
         return $model;

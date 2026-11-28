@@ -11,6 +11,7 @@ import type { EntryType } from '../models/Contest';
 import { t, tx } from '../util';
 import { atLeast } from './bits';
 import UserPicker from './UserPicker';
+import { has } from '../../common/runtime';
 
 interface Attrs extends IFormModalAttrs {
   contest: Contest;
@@ -87,7 +88,7 @@ export default class EditorModal extends FormModal<Attrs> {
     this.judges = (c.judges() || []).filter(Boolean) as User[];
     this.enterGroups = c.enterGroupIds().map(String);
     this.voteGroups = c.voteGroupIds().map(String);
-    if (this.sources().includes('badges') && app.forum.attribute('rosetteCanAttachPrizes')) this.loadBadges();
+    if (has('fof-badges') && this.sources().includes('badges') && app.forum.attribute('rosetteCanAttachPrizes')) this.loadBadges();
   }
 
   className() {

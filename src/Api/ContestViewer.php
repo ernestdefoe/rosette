@@ -50,9 +50,9 @@ class ContestViewer
         if ($contest->format === 'community') {
             return [];
         }
-        // Entries each judge scored: an aggregate (no user input in it), one query for every judge.
-        $scored = Ids::map(Rating::query()->where('contest_id', $contest->id)->where('is_judge', true)
-            ->groupBy('user_id')->selectRaw('user_id, count(distinct entry_id) as n')->pluck('n', 'user_id'));
+        // Entries each judge scored: the distinct (judge, entry) pairs, counted per judge. One query for every judge.
+        $scored = Rating::query()->where('contest_id', $contest->id)->where('is_judge', true)
+            ->distinct()->get(['user_id', 'entry_id'])->countBy('user_id')->all();
 
         return array_values($contest->judges->map(fn (User $judge): array => [
             'userId' => $judge->id,

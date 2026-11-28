@@ -57,7 +57,8 @@ class DiscussionFields
     {
         $request = $context->request;
         $actor = $context->getActor();
-        if ($this->count->all() === 0) {
+        // No contests, or the actor may not see contests at all: nothing to say about this discussion.
+        if ($this->count->all() === 0 || ! $context->getActor()->hasPermission('rosette.view')) {
             return null;
         }
         $state = $this->state[$request] ?? ['queued' => [], 'loaded' => []];

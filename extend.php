@@ -137,7 +137,9 @@ return [
             // 🚨 FoF Badges has no listener of its own for other extensions' events, so Rosette asks its evaluator.
             (new Extend\Event())->listen(ContestFinalized::class, Integration\Badges\QueueBadges::class),
         ])
-        ->whenExtensionEnabled('fof-gamification', fn (): array => [new Feature('gamification')])
+        ->whenExtensionEnabled('fof-gamification', fn (): array => [
+            (new Extend\ServiceProvider())->register(Integration\Gamification\Provider::class),
+        ])
         ->whenExtensionEnabled('flarum-tags', fn (): array => [new Feature('tags')])
         ->whenExtensionEnabled('ernestdefoe-shutter', fn (): array => [new Feature('shutter')]),
 ];

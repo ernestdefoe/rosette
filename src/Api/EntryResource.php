@@ -12,7 +12,9 @@ use ErnestDefoe\Rosette\EntryWriter;
 use ErnestDefoe\Rosette\Event\EntryApproved;
 use ErnestDefoe\Rosette\Event\EntryDisqualified;
 use ErnestDefoe\Rosette\Event\EntrySubmitted;
+use ErnestDefoe\Rosette\ContestWriter;
 use ErnestDefoe\Rosette\Ids;
+use ErnestDefoe\Rosette\MemberLock;
 use ErnestDefoe\Rosette\Network;
 use ErnestDefoe\Rosette\Results;
 use Flarum\Api\Context;
@@ -53,6 +55,8 @@ class EntryResource extends AbstractDatabaseResource
         private readonly EntryCards $cards,
         private readonly Dispatcher $bus,
         private readonly TranslatorInterface $translator,
+        private readonly MemberLock $lock,
+        private readonly ContestWriter $contests,
     ) {
     }
 
@@ -136,8 +140,10 @@ class EntryResource extends AbstractDatabaseResource
         if ($model->wasRecentlyCreated) {
             $this->bus->dispatch(new EntrySubmitted($model, $actor));
         } elseif ($live && $model->disqualified_at !== null) {
+            $this->contests->audit($model->contest, $actor, 'disqualified', $model->id, $model->user_id, $model->disqualify_reason);
             $this->bus->dispatch(new EntryDisqualified($model, $actor));
         } elseif ($live && $model->isLive()) {
+            $this->contests->audit($model->contest, $actor, 'approved', $model->id, $model->user_id);
             $this->bus->dispatch(new EntryApproved($model, $actor));
         }
         if ($model->wasRecentlyCreated || $live) {
@@ -163,8 +169,12 @@ class EntryResource extends AbstractDatabaseResource
      */
     public function create(object $model, BaseContext $context): object
     {
+        if (! $model instanceof Entry || ! $context instanceof Context) {
+            return $model;
+        }
         try {
-            return $model instanceof Entry && $context instanceof Context ? parent::create($model, $context) : $model;
+            // Under the member's lock, like accepting an invitation: both count toward entries per member.
+            return $this->lock->run('team', $context->getActor()->id, fn (): object => parent::create($model, $context));
         } catch (UniqueConstraintViolationException) {
             throw new ValidationException(['contest' => $this->translator->trans('ernestdefoe-rosette.api.refused.limit')]);
         }

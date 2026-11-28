@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Flarum\Database\Migration;
 use Illuminate\Database\Schema\Blueprint;
 
-// What organisers did: voids, restores, disqualifications, edits to scoring after judging began.
+// What organisers did: voids and restores, approvals and disqualifications, changes to scoring after judging began.
 return Migration::createTable('rosette_audit', function (Blueprint $table) {
     $table->increments('id');
     $table->unsignedInteger('contest_id');

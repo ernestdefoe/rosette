@@ -8,6 +8,7 @@ use Carbon\Carbon;
 use ErnestDefoe\Rosette\Contest;
 use ErnestDefoe\Rosette\Results;
 use Flarum\Console\AbstractCommand;
+use Psr\Log\LoggerInterface;
 
 /**
  * `php flarum rosette:tick`, every five minutes from Flarum's scheduler: "judging is open" alerts,
@@ -16,7 +17,7 @@ use Flarum\Console\AbstractCommand;
  */
 class TickCommand extends AbstractCommand
 {
-    public function __construct(private readonly Results $results)
+    public function __construct(private readonly Results $results, private readonly LoggerInterface $logger)
     {
         parent::__construct();
     }
@@ -31,7 +32,12 @@ class TickCommand extends AbstractCommand
         $due = Contest::query()->whereNotNull('published_at')->whereNull('final_at')
             ->where('submissions_close_at', '<=', Carbon::now())->orderBy('id')->lazyById(100);
         foreach ($due as $contest) {
-            $this->results->catchUp($contest);
+            // One contest that fails is logged and skipped: the others still get their step on time.
+            try {
+                $this->results->catchUp($contest);
+            } catch (\Throwable $e) {
+                $this->logger->error("rosette:tick could not process contest {$contest->id}: {$e->getMessage()}", ['exception' => $e]);
+            }
         }
 
         return 0;

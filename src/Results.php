@@ -11,6 +11,7 @@ use ErnestDefoe\Rosette\Event\ResultsPublished;
 use ErnestDefoe\Rosette\Scoring\Placer;
 use ErnestDefoe\Rosette\Scoring\Scorer;
 use ErnestDefoe\Rosette\Job\NotifyJudging;
+use ErnestDefoe\Rosette\Job\Redecide;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Queue\Queue;
 
@@ -89,25 +90,37 @@ class Results
         }
     }
 
-    /** Staff voided a rating or disqualified an entry: results out but not final are worked out again. */
+    /** Staff voided a rating or disqualified an entry: results out but not final are worked out again, in the queue. */
     public function redecide(Contest $contest): void
     {
-        if ($contest->results_at === null || $contest->final_at !== null) {
-            return;
+        if ($contest->results_at !== null && $contest->final_at === null) {
+            $this->queue->push(new Redecide($contest->id));
         }
-        // Claimed like decide(), so two staff changes at once don't write places over each other.
+    }
+
+    /**
+     * Writes places again while results are under review. Claimed like decide(), so two rescores never write
+     * over each other; false when another holds the claim (the Redecide job then tries again).
+     */
+    public function rescore(Contest $contest): bool
+    {
+        if ($contest->results_at === null || $contest->final_at !== null) {
+            return true;
+        }
         $now = Carbon::now();
         $claimed = Contest::query()->whereKey($contest->id)->whereNull('final_at')
             ->where(fn ($q) => $q->whereNull('deciding_at')->orWhere('deciding_at', '<', $now->copy()->subMinutes(10)))
             ->update(['deciding_at' => $now]);
         if ($claimed !== 1) {
-            return;
+            return false;
         }
         try {
             $this->write($contest);
         } finally {
             Contest::query()->whereKey($contest->id)->update(['deciding_at' => null]);
         }
+
+        return true;
     }
 
     public function finalize(Contest $contest): void
@@ -123,15 +136,14 @@ class Results
     private function write(Contest $contest): void
     {
         $contest->load('criteria');
-        $entries = $contest->entries()->get(['id', 'contest_id', 'type', 'title', 'approved_at', 'disqualified_at', 'rater_count']);
+        $entries = $contest->entries()->withCount(['votes' => fn (\Illuminate\Database\Eloquent\Builder $q) => $q->whereNull('rosette_votes.voided_at')])
+            ->get(['id', 'contest_id', 'type', 'title', 'approved_at', 'disqualified_at', 'rater_count']);
         $live = $entries->filter(fn (Entry $e): bool => $e->isLive());
 
         $ratings = Rating::query()->where('contest_id', $contest->id)->whereNull('voided_at')
             ->select(['id', 'entry_id', 'criterion_id', 'user_id', 'value', 'is_judge'])->lazyById(2000)
             ->map(fn (Rating $r): array => ['entry' => $r->entry_id, 'criterion' => $r->criterion_id, 'user' => $r->user_id, 'value' => $r->value, 'judge' => $r->is_judge]);
-        // A count per entry: the one aggregate here, no user input in it.
-        $votes = Ids::map(Vote::query()->where('contest_id', $contest->id)->whereNull('voided_at')->groupBy('entry_id')
-            ->selectRaw('entry_id, count(*) as n')->pluck('n', 'entry_id'));
+        $votes = Ids::map($entries->pluck('votes_count', 'id'));
 
         $standings = $this->scorer->score($contest->sheet(), Ids::list($live->modelKeys()), $ratings, $votes);
         $places = $this->placer->places($standings);
@@ -147,6 +159,9 @@ class Results
         $awards = $this->awards($contest, $standings);
         // Places and awards change together or not at all.
         Entry::query()->getConnection()->transaction(function () use ($rows, $awards, $contest): void {
+            // Only entries still there: an upsert would bring back one withdrawn while the contest was scored.
+            $still = array_flip(Ids::list(Entry::query()->whereIn('id', array_column($rows, 'id'))->pluck('id')));
+            $rows = array_values(array_filter($rows, fn (array $row): bool => isset($still[$row['id']])));
             if ($rows !== []) {
                 Entry::query()->upsert($rows, ['id'], ['placement', 'score', 'judge_score', 'community_score', 'criteria_scores']);
             }

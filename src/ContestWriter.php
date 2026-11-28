@@ -16,7 +16,7 @@ use Illuminate\Database\ConnectionInterface;
 /**
  * Creates contests with sensible defaults and keeps them consistent: the schedule in order, weights
  * that add up to 100, judges when judges score, entry types whose extension is enabled. Criteria and
- * judges arrive as lists on the contest (`pendingCriteria`, `pendingJudges`) and are written after it.
+ * judges arrive as lists (setCriteria(), setJudges()), are held for the contest being saved, and are written after it.
  *
  * Scoring can't change once judging has begun, except by a manager, and that is written to the audit log.
  */
@@ -176,7 +176,8 @@ class ContestWriter
      */
     private function guardScoring(Contest $contest, User $actor): void
     {
-        $changed = $contest->isDirty(self::SCORING) || isset($this->criteria[$contest]);
+        // Judges decide results too: changing them once judging has begun is locked and audited like the criteria.
+        $changed = $contest->isDirty(self::SCORING) || isset($this->criteria[$contest]) || $this->judgesChanged($contest);
         $started = $this->started($contest);
         if (! $started || ! $changed) {
             return;
@@ -185,6 +186,19 @@ class ContestWriter
             throw new ValidationException(['criteria' => $this->translator->trans('ernestdefoe-rosette.api.invalid.locked')]);
         }
         $this->audit($contest, $actor, 'scoring_changed');
+    }
+
+    private function judgesChanged(Contest $contest): bool
+    {
+        if (! isset($this->judges[$contest])) {
+            return false;
+        }
+        $now = Ids::list($contest->judges()->pluck('users.id'));
+        $next = $this->judges[$contest];
+        sort($now);
+        sort($next);
+
+        return $now !== $next;
     }
 
     /**

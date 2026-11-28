@@ -22,6 +22,7 @@ use Flarum\Api\Sort\SortColumn;
 use Flarum\Discussion\Discussion;
 use Flarum\Foundation\ValidationException;
 use Flarum\Locale\TranslatorInterface;
+use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\Queue\Queue;
 use ErnestDefoe\Rosette\Job\CatchUp;
 use Illuminate\Database\Eloquent\Builder;
@@ -50,6 +51,7 @@ class ContestResource extends AbstractDatabaseResource
         private readonly ContestWriter $writer,
         private readonly Results $results,
         private readonly Queue $queue,
+        private readonly Repository $cache,
         private readonly Picker $picker,
         private readonly Integrity $integrity,
         private readonly ContestViewer $viewer,
@@ -80,8 +82,8 @@ class ContestResource extends AbstractDatabaseResource
     public function find(string $id, BaseContext $context): ?object
     {
         $contest = $context instanceof Context ? parent::find($id, $context) : null;
-        if ($contest instanceof Contest && $this->results->due($contest)) {
-            // The scheduler is behind: queue the step, never score the contest inside this request.
+        // The scheduler is behind: queue the step (once a minute at most, however many people open the page).
+        if ($contest instanceof Contest && $this->results->due($contest) && $this->cache->add("ernestdefoe-rosette.catch-up.$contest->id", 1, 60)) {
             $this->queue->push(new CatchUp($contest->id));
             // On a sync queue the step has run already: show it.
             $contest->refresh();
