@@ -34,7 +34,7 @@ class EntryTest extends RosetteTestCase
     #[Test]
     public function a_discussion_entry_must_be_the_members_own_and_visible(): void
     {
-        $id = $this->contest();
+        $id = $this->contest(['entry_types' => 'link,discussion', 'hide_entrants' => false]);
 
         $this->assertSame(422, $this->enter(4, $id, ['type' => 'discussion', 'discussionId' => 2, 'url' => null])->getStatusCode());
         $this->assertSame(422, $this->enter(3, $id, ['type' => 'discussion', 'discussionId' => 1, 'url' => null])->getStatusCode());
@@ -144,7 +144,7 @@ class EntryTest extends RosetteTestCase
         $accept = fn (int $as) => $this->send($this->request('PATCH', "/api/rosette-entry-members/$member", ['authenticatedAs' => $as, 'json' => ['data' => [
             'type' => 'rosette-entry-members', 'id' => (string) $member, 'attributes' => ['status' => 'accepted'],
         ]]]));
-        $this->assertSame(422, $accept(5)->getStatusCode());
+        $this->assertSame(403, $accept(5)->getStatusCode());
         $this->assertSame(200, $accept(4)->getStatusCode());
 
         // Ben is on a team now, so he has used his one entry.
@@ -197,5 +197,28 @@ class EntryTest extends RosetteTestCase
         ]]]));
         $this->assertSame(429, $response->getStatusCode());
         $this->assertSame(0, $this->database()->table('rosette_entry_members')->count());
+    }
+
+    #[Test]
+    public function an_invitation_follows_the_entry_rules(): void
+    {
+        $id = $this->contest(['format' => 'mixed']);
+        $this->database()->table('rosette_judges')->insert(['contest_id' => $id, 'user_id' => 7]);
+        $entry = $this->entryId(3, $id);
+        $invite = fn (int $user) => $this->send($this->request('POST', '/api/rosette-entry-members', ['authenticatedAs' => 3, 'json' => ['data' => [
+            'type' => 'rosette-entry-members',
+            'relationships' => ['entry' => ['data' => ['type' => 'rosette-entries', 'id' => (string) $entry]], 'user' => ['data' => ['type' => 'users', 'id' => (string) $user]]],
+        ]]]))->getStatusCode();
+
+        // A judge can't be invited; and one made a judge after the invitation can't accept it.
+        $this->assertSame(422, $invite(7));
+        $this->assertSame(201, $invite(4));
+        $this->database()->table('rosette_judges')->insert(['contest_id' => $id, 'user_id' => 4]);
+        $member = (int) $this->database()->table('rosette_entry_members')->value('id');
+        $status = $this->send($this->request('PATCH', "/api/rosette-entry-members/$member", ['authenticatedAs' => 4, 'json' => ['data' => [
+            'type' => 'rosette-entry-members', 'id' => (string) $member, 'attributes' => ['status' => 'accepted'],
+        ]]]))->getStatusCode();
+        $this->assertSame(422, $status);
+        $this->assertSame('invited', $this->database()->table('rosette_entry_members')->value('status'));
     }
 }

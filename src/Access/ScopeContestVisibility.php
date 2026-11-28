@@ -19,7 +19,7 @@ class ScopeContestVisibility
     public function __invoke(User $actor, Builder $query): void
     {
         if (! $actor->hasPermission('rosette.view')) {
-            $query->whereIn('rosette_contests.id', []);
+            $query->whereKey([]);
 
             return;
         }

@@ -41,7 +41,6 @@ export default class RateModal extends FormModal<Attrs> {
   content() {
     const { entry, contest } = this.attrs;
     const criteria = (contest.criteria() || []).filter(Boolean);
-    const target = entry.target();
     const complete = criteria.every((c) => this.values[String(c!.id())]);
 
     return (
@@ -50,21 +49,7 @@ export default class RateModal extends FormModal<Attrs> {
           <div style={{ width: '96px', flex: 'none', borderRadius: '6px', overflow: 'hidden' }}>{cover(entry)}</div>
           <div className="Rosette-note">{t(`type.${entry.type()}`)}</div>
         </div>
-        {target ? (
-          <div className="Rosette-opened">
-            <span>
-              {entry.opened() ? '✓ ' : ''}
-              <a className="Rosette-link" href={target} target="_blank" rel="noopener noreferrer" onclick={() => this.open()}>
-                {t(entry.opened() ? 'rate.opened' : 'rate.open')}
-              </a>
-            </span>
-            {entry.sourceUrl() ? (
-              <a className="Rosette-link" href={entry.sourceUrl()!} target="_blank" rel="noopener noreferrer">
-                {t('rate.source')}
-              </a>
-            ) : null}
-          </div>
-        ) : null}
+        {this.links(entry)}
         {criteria.map((criterion) =>
           this.criterion(String(criterion!.id()), criterion!.name(), criterion!.description(), criterion!.weight(), contest.scale())
         )}
@@ -72,38 +57,52 @@ export default class RateModal extends FormModal<Attrs> {
           <label for="rosette-note">{t(contest.isJudge() ? 'rate.note_judge' : 'rate.note')}</label>
           <textarea id="rosette-note" className="FormControl" rows={3} maxlength={1000} bidi={this.note} />
         </div>
-        <div className="Rosette-actions" style={{ justifyContent: 'flex-end' }}>
-          {Object.keys(entry.myRating() || {}).length ? (
-            <Button className="Button" onclick={() => this.clear()} disabled={this.loading}>
-              {t('rate.clear')}
-            </Button>
-          ) : null}
-          {this.attrs.onnext ? (
-            <Button
-              className="Button"
-              type="submit"
-              loading={this.loading && this.next}
-              disabled={!complete}
-              onclick={() => {
-                this.next = true;
-              }}
-            >
-              {t('rate.save_next')}
-            </Button>
-          ) : null}
-          <Button
-            className="Button Button--primary"
-            type="submit"
-            loading={this.loading && !this.next}
-            disabled={!complete}
-            onclick={() => {
-              // A block body: an arrow returning false would cancel the submit (Mithril treats it as preventDefault).
-              this.next = false;
-            }}
-          >
-            {t('rate.save')}
+        {this.buttons(entry, complete)}
+      </div>
+    );
+  }
+
+  /** Open the entry (recorded: a contest can require it before rating), and its source. */
+  private links(entry: Entry): Mithril.Children {
+    const target = entry.target();
+    if (!target) return null;
+    return (
+      <div className="Rosette-opened">
+        <span>
+          {entry.opened() ? '✓ ' : ''}
+          <a className="Rosette-link" href={target} target="_blank" rel="noopener noreferrer" onclick={() => this.open()}>
+            {t(entry.opened() ? 'rate.opened' : 'rate.open')}
+          </a>
+        </span>
+        {entry.sourceUrl() ? (
+          <a className="Rosette-link" href={entry.sourceUrl()!} target="_blank" rel="noopener noreferrer">
+            {t('rate.source')}
+          </a>
+        ) : null}
+      </div>
+    );
+  }
+
+  private buttons(entry: Entry, complete: boolean): Mithril.Children {
+    // Block bodies on purpose: an arrow returning false would cancel the submit (Mithril treats it as preventDefault).
+    const mark = (next: boolean) => () => {
+      this.next = next;
+    };
+    return (
+      <div className="Rosette-actions" style={{ justifyContent: 'flex-end' }}>
+        {Object.keys(entry.myRating() || {}).length ? (
+          <Button className="Button" onclick={() => this.clear()} disabled={this.loading}>
+            {t('rate.clear')}
           </Button>
-        </div>
+        ) : null}
+        {this.attrs.onnext ? (
+          <Button className="Button" type="submit" loading={this.loading && this.next} disabled={!complete} onclick={mark(true)}>
+            {t('rate.save_next')}
+          </Button>
+        ) : null}
+        <Button className="Button Button--primary" type="submit" loading={this.loading && !this.next} disabled={!complete} onclick={mark(false)}>
+          {t('rate.save')}
+        </Button>
       </div>
     );
   }

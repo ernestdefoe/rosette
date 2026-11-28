@@ -33,7 +33,7 @@ use Tobyz\JsonApiServer\Context as BaseContext;
  * POST   /api/rosette-entries/{id}/open     the viewer opened it (a contest can require it before rating)
  * POST   /api/rosette-entries/{id}/rating   {"values": {"<criterion id>": 4, …}, "note": "…"}   DELETE takes it back
  * POST   /api/rosette-entries/{id}/vote     DELETE takes it back
- * POST   /api/rosette-entries/{id}/cover    multipart `cover`: the entry's picture (its team, while entries are open)
+ * POST   /api/rosette-entries/{id}/cover    multipart `cover`: the entry's picture (its owner while entries are open, or the organiser)
  * POST   /api/rosette-entries/{id}/void     staff: {"userId": 7, "restore": false, "reason": "…"}
  *
  * @extends AbstractDatabaseResource<Entry>
@@ -98,7 +98,7 @@ class EntryResource extends AbstractDatabaseResource
     /** @return list<SortColumn> */
     public function sorts(): array
     {
-        return [SortColumn::make('createdAt'), SortColumn::make('placement'), SortColumn::make('raterCount')];
+        return [SortColumn::make('createdAt'), SortColumn::make('placement')];
     }
 
     /** @return list<\Tobyz\JsonApiServer\Schema\Field\Field> */

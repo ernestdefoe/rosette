@@ -89,8 +89,7 @@ class EntryWriter
     private function freeSlot(Contest $contest, User $actor): int
     {
         $owned = Ids::list(Entry::query()->where('contest_id', $contest->id)->where('user_id', $actor->id)->pluck('slot'));
-        $joined = EntryMember::query()->where('user_id', $actor->id)->where('status', EntryMember::ACCEPTED)
-            ->whereIn('entry_id', Entry::query()->where('contest_id', $contest->id)->select('id'))->count();
+        $joined = Entries::taken($contest, $actor->id) - count($owned);
 
         for ($slot = 1; $slot <= $contest->entries_per_member - $joined; $slot++) {
             if (! in_array($slot, $owned, true)) {

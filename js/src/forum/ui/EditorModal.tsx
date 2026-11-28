@@ -288,36 +288,7 @@ export default class EditorModal extends FormModal<Attrs> {
     return (
       <div className="Form-group">
         <label>{t('editor.criteria')}</label>
-        <div style={{ display: 'grid', gap: '8px' }}>
-          {this.criteria.map((row, i) => (
-            <div className="Rosette-critRow">
-              <input
-                className="FormControl"
-                aria-label={tx('editor.criterion_name')}
-                maxlength={60}
-                value={row.name}
-                oninput={(e: Event) => (row.name = (e.target as HTMLInputElement).value)}
-              />
-              <input
-                className="FormControl"
-                type="number"
-                inputmode="numeric"
-                aria-label={tx('editor.criterion_weight')}
-                min="0"
-                max="100"
-                value={row.weight}
-                oninput={(e: Event) => (row.weight = Number((e.target as HTMLInputElement).value))}
-              />
-              <Button
-                className="Button Button--icon"
-                icon="fas fa-xmark"
-                aria-label={tx('editor.remove_criterion', { name: row.name })}
-                disabled={this.criteria.length < 2}
-                onclick={() => this.criteria.splice(i, 1)}
-              />
-            </div>
-          ))}
-        </div>
+        <div style={{ display: 'grid', gap: '8px' }}>{this.criteria.map((row, i) => this.criterionRow(row, i))}</div>
         <div className="Rosette-actions" style={{ justifyContent: 'space-between', marginTop: '8px' }}>
           <span className={'Rosette-total ' + (total === 100 ? 'is-ok' : 'is-bad')}>
             {t(total === 100 ? 'editor.total_ok' : 'editor.total_bad', { total })}
@@ -331,6 +302,37 @@ export default class EditorModal extends FormModal<Attrs> {
             {t('editor.add_criterion')}
           </Button>
         </div>
+      </div>
+    );
+  }
+
+  private criterionRow(row: CriterionRow, i: number): Mithril.Children {
+    return (
+      <div className="Rosette-critRow">
+        <input
+          className="FormControl"
+          aria-label={tx('editor.criterion_name')}
+          maxlength={60}
+          value={row.name}
+          oninput={(e: Event) => (row.name = (e.target as HTMLInputElement).value)}
+        />
+        <input
+          className="FormControl"
+          type="number"
+          inputmode="numeric"
+          aria-label={tx('editor.criterion_weight')}
+          min="0"
+          max="100"
+          value={row.weight}
+          oninput={(e: Event) => (row.weight = Number((e.target as HTMLInputElement).value))}
+        />
+        <Button
+          className="Button Button--icon"
+          icon="fas fa-xmark"
+          aria-label={tx('editor.remove_criterion', { name: row.name })}
+          disabled={this.criteria.length < 2}
+          onclick={() => this.criteria.splice(i, 1)}
+        />
       </div>
     );
   }
@@ -444,53 +446,7 @@ export default class EditorModal extends FormModal<Attrs> {
 
   onsubmit(e: SubmitEvent) {
     e.preventDefault();
-    const f = this.f;
-    const num = (key: string) => (f[key]() === '' || f[key]() === null ? null : Number(f[key]()));
-    const attributes: Record<string, unknown> = {
-      ...(this.attrs.contest.published() ? {} : { kind: f.kind() }),
-      theme: f.theme() || null,
-      opensAt: new Date(f.opensAt()).toISOString(),
-      submissionsCloseAt: new Date(f.submissionsCloseAt()).toISOString(),
-      graceMinutes: num('graceMinutes'),
-      judgingCloseAt: new Date(f.judgingCloseAt()).toISOString(),
-      provisionalHours: num('provisionalHours'),
-      entryTypes: this.types,
-      teamSize: num('teamSize'),
-      entriesPerMember: num('entriesPerMember'),
-      linkHosts: f.linkHosts() || null,
-      fileMaxMb: num('fileMaxMb'),
-      moderateEntries: f.moderateEntries(),
-      hideEntrants: f.hideEntrants(),
-      requireOpen: f.requireOpen(),
-      leastRatedFirst: f.leastRatedFirst(),
-      liveCounts: f.liveCounts(),
-      trimOutliers: f.trimOutliers(),
-      voterMinDays: num('voterMinDays'),
-      voterMinPosts: num('voterMinPosts'),
-      voterMinTrust: num('voterMinTrust'),
-      enterGroupIds: this.enterGroups.map(Number),
-      voteGroupIds: this.voteGroups.map(Number),
-    };
-    if (!atLeast(this.attrs.contest, 'judging') || app.forum.attribute('rosetteCanManage')) {
-      Object.assign(attributes, {
-        format: f.format(),
-        communityStyle: f.communityStyle(),
-        votesPerMember: num('votesPerMember'),
-        judgeWeight: num('judgeWeight'),
-        scale: Number(f.scale()),
-        normalize: f.normalize(),
-        minRatings: num('minRatings'),
-        categoryAwards: f.categoryAwards(),
-        criteriaInput: this.criteria.map((c) => ({ id: c.id, name: c.name, weight: Number(c.weight), description: c.description })),
-        judgeIds: this.judges.map((j) => Number(j.id())),
-      });
-    }
-    if (app.forum.attribute('rosetteCanAttachPrizes')) {
-      Object.assign(attributes, {
-        rewardBadgeId: num('rewardBadgeId'),
-        rewardPoints: [num('points1'), num('points2'), num('points3')].filter((n) => n !== null),
-      });
-    }
+    const attributes = { ...this.scheduleAttributes(), ...this.entryAttributes(), ...this.scoringAttributes(), ...this.prizeAttributes() };
 
     this.loading = true;
     this.attrs.contest
@@ -506,5 +462,78 @@ export default class EditorModal extends FormModal<Attrs> {
         this.loading = false;
         m.redraw();
       });
+  }
+
+  private num(key: string): number | null {
+    const value = this.f[key]();
+    return value === '' || value === null ? null : Number(value);
+  }
+
+  /** Only the dates the organiser changed: the stored ones carry seconds a datetime field can't show. */
+  private scheduleAttributes(): Record<string, unknown> {
+    const c = this.attrs.contest;
+    const out: Record<string, unknown> = { graceMinutes: this.num('graceMinutes'), provisionalHours: this.num('provisionalHours') };
+    const dates: [string, Date][] = [
+      ['opensAt', c.opensAt()],
+      ['submissionsCloseAt', c.submissionsCloseAt()],
+      ['judgingCloseAt', c.judgingCloseAt()],
+    ];
+    // Once results are out the schedule is fixed (the server refuses a change).
+    if (c.resultsAt()) return {};
+    dates.forEach(([key, stored]) => {
+      if (this.f[key]() !== local(stored)) out[key] = new Date(this.f[key]()).toISOString();
+    });
+    return out;
+  }
+
+  private entryAttributes(): Record<string, unknown> {
+    const f = this.f;
+    return {
+      ...(this.attrs.contest.published() ? {} : { kind: f.kind() }),
+      theme: f.theme() || null,
+      entryTypes: this.types,
+      teamSize: this.num('teamSize'),
+      entriesPerMember: this.num('entriesPerMember'),
+      linkHosts: f.linkHosts() || null,
+      fileMaxMb: this.num('fileMaxMb'),
+      moderateEntries: f.moderateEntries(),
+      hideEntrants: f.hideEntrants(),
+      requireOpen: f.requireOpen(),
+      leastRatedFirst: f.leastRatedFirst(),
+      liveCounts: f.liveCounts(),
+      trimOutliers: f.trimOutliers(),
+      voterMinDays: this.num('voterMinDays'),
+      voterMinPosts: this.num('voterMinPosts'),
+      voterMinTrust: this.num('voterMinTrust'),
+      enterGroupIds: this.enterGroups.map(Number),
+      voteGroupIds: this.voteGroups.map(Number),
+    };
+  }
+
+  /** Scoring, unless judging has started (then only managers may change it, and it's logged). */
+  private scoringAttributes(): Record<string, unknown> {
+    if (atLeast(this.attrs.contest, 'judging') && !app.forum.attribute('rosetteCanManage')) return {};
+    const f = this.f;
+    return {
+      format: f.format(),
+      communityStyle: f.communityStyle(),
+      votesPerMember: this.num('votesPerMember'),
+      judgeWeight: this.num('judgeWeight'),
+      scale: Number(f.scale()),
+      normalize: f.normalize(),
+      minRatings: this.num('minRatings'),
+      categoryAwards: f.categoryAwards(),
+      criteriaInput: this.criteria.map((c) => ({ id: c.id, name: c.name, weight: Number(c.weight), description: c.description })),
+      judgeIds: this.judges.map((j) => Number(j.id())),
+    };
+  }
+
+  private prizeAttributes(): Record<string, unknown> {
+    if (!app.forum.attribute('rosetteCanAttachPrizes')) return {};
+    const out: Record<string, unknown> = {};
+    if (this.sources().includes('badges')) out.rewardBadgeId = this.num('rewardBadgeId');
+    if (this.sources().includes('points'))
+      out.rewardPoints = [this.num('points1'), this.num('points2'), this.num('points3')].filter((n) => n !== null);
+    return out;
   }
 }

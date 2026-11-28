@@ -15,6 +15,12 @@ class MemberPolicy extends AbstractPolicy
     {
     }
 
+    /** Only the member invited answers the invitation. */
+    public function accept(User $actor, EntryMember $member): ?string
+    {
+        return ! $actor->isGuest() && $member->user_id === $actor->id ? $this->allow() : $this->deny();
+    }
+
     public function remove(User $actor, EntryMember $member): ?string
     {
         return $this->teams->canRemove($actor, $member) ? $this->allow() : $this->deny();

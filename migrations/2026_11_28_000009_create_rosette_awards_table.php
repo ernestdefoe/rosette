@@ -16,7 +16,8 @@ return Migration::createTable('rosette_awards', function (Blueprint $table) {
     $table->dateTime('created_at')->nullable();
 
     $table->index('contest_id');
-    $table->index('entry_id');
+    // One award per entry and criterion, however many times results are written.
+    $table->unique(['entry_id', 'criterion_id']);
     $table->foreign('contest_id')->references('id')->on('rosette_contests')->cascadeOnDelete();
     $table->foreign('entry_id')->references('id')->on('rosette_entries')->cascadeOnDelete();
     $table->foreign('criterion_id')->references('id')->on('rosette_criteria')->cascadeOnDelete();

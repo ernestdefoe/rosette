@@ -24,7 +24,7 @@ class QueryCountTest extends RosetteTestCase
                 'contest_id' => $contestId, 'user_id' => $user, 'slot' => 1, 'type' => 'link', 'url' => 'https://x.itch.io/'.$user, 'title' => "Game $user",
                 'approved_at' => $now, 'created_at' => $now, 'updated_at' => $now,
             ]);
-            $this->database()->table('rosette_entry_members')->insert(['entry_id' => $entry, 'user_id' => 5, 'status' => 'invited', 'created_at' => $now]);
+            $this->database()->table('rosette_entry_members')->insert(['entry_id' => $entry, 'user_id' => 5, 'seat' => 1, 'status' => 'invited', 'created_at' => $now]);
             foreach ($this->criteria($contestId) as $criterion) {
                 $this->database()->table('rosette_ratings')->insert(['contest_id' => $contestId, 'entry_id' => $entry, 'criterion_id' => $criterion, 'user_id' => 4, 'value' => 3, 'created_at' => $now, 'updated_at' => $now]);
             }

@@ -29,7 +29,9 @@ class Network
         }
 
         $network = strlen($packed) === 4 ? substr($packed, 0, 3) : substr($packed, 0, 8);
+        // No key (the setting was removed): no hash, rather than one anyone could recompute.
+        $key = Ids::text($this->settings->get('ernestdefoe-rosette.secret'));
 
-        return substr(hash_hmac('sha256', $network, Ids::text($this->settings->get('ernestdefoe-rosette.secret'))), 0, 16);
+        return $key === '' ? null : substr(hash_hmac('sha256', $network, $key), 0, 16);
     }
 }

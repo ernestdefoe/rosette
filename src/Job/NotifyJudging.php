@@ -6,7 +6,6 @@ namespace ErnestDefoe\Rosette\Job;
 
 use ErnestDefoe\Rosette\Contest;
 use ErnestDefoe\Rosette\Entry;
-use ErnestDefoe\Rosette\EntryMember;
 use ErnestDefoe\Rosette\Ids;
 use ErnestDefoe\Rosette\Notification\JudgingBlueprint;
 use Flarum\Notification\NotificationSyncer;
@@ -29,7 +28,7 @@ class NotifyJudging extends AbstractJob
         }
 
         $entries = Entry::query()->where('contest_id', $contest->id)->whereNotNull('approved_at')->whereNull('disqualified_at')
-            ->with(['members' => fn ($q) => $q->where('status', EntryMember::ACCEPTED)])->get(['id', 'user_id']);
+            ->with('acceptedMembers')->get(['id', 'user_id']);
         $entrantIds = array_values(array_unique(array_merge([], ...$entries->map(fn (Entry $e): array => $e->teamIds())->all())));
         $judgeIds = $contest->format === 'community' ? [] : Ids::list($contest->judges()->pluck('users.id'));
 

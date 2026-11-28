@@ -39,6 +39,22 @@ final class Ids
         return $out;
     }
 
+    /**
+     * @param iterable<mixed> $values
+     * @return list<string>
+     */
+    public static function strings(iterable $values): array
+    {
+        $out = [];
+        foreach ($values as $value) {
+            if (is_string($value) && $value !== '') {
+                $out[] = $value;
+            }
+        }
+
+        return $out;
+    }
+
     public static function one(mixed $value): int
     {
         return is_numeric($value) ? (int) $value : 0;

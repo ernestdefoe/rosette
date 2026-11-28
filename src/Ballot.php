@@ -56,9 +56,12 @@ class Ballot
             ];
         }
 
-        Rating::query()->upsert($rows, ['entry_id', 'criterion_id', 'user_id'], ['value', 'is_judge', 'ip_hash', 'updated_at']);
-        $this->saveNote($actor, $entry, $note, $judge);
-        $this->recount($entry);
+        // The ratings, the note and the entry's count change together.
+        $entry->getConnection()->transaction(function () use ($rows, $actor, $entry, $note, $judge): void {
+            Rating::query()->upsert($rows, ['entry_id', 'criterion_id', 'user_id'], ['value', 'is_judge', 'ip_hash', 'updated_at']);
+            $this->saveNote($actor, $entry, $note, $judge);
+            $this->recount($entry);
+        });
     }
 
     public function unrate(User $actor, Entry $entry): void

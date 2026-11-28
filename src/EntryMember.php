@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $entry_id
  * @property int $user_id
  * @property string $status
+ * @property int $seat
  * @property Carbon|null $created_at
  * @property Carbon|null $accepted_at
  * @property Entry $entry
@@ -34,7 +35,7 @@ class EntryMember extends AbstractModel
 
     public $timestamps = false;
 
-    protected $casts = ['id' => 'integer', 'entry_id' => 'integer', 'user_id' => 'integer', 'created_at' => 'datetime', 'accepted_at' => 'datetime'];
+    protected $casts = ['id' => 'integer', 'entry_id' => 'integer', 'user_id' => 'integer', 'seat' => 'integer', 'created_at' => 'datetime', 'accepted_at' => 'datetime'];
 
     /** @return BelongsTo<Entry, $this> */
     public function entry(): BelongsTo

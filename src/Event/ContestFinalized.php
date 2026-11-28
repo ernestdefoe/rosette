@@ -7,7 +7,6 @@ namespace ErnestDefoe\Rosette\Event;
 use ErnestDefoe\Rosette\Award;
 use ErnestDefoe\Rosette\Contest;
 use ErnestDefoe\Rosette\Entry;
-use ErnestDefoe\Rosette\EntryMember;
 use ErnestDefoe\Rosette\Ids;
 
 /**
@@ -66,7 +65,7 @@ class ContestFinalized
         if ($this->teams === null) {
             $this->teams = [];
             $entries = Entry::query()->where('contest_id', $this->contest->id)->whereNotNull('approved_at')->whereNull('disqualified_at')
-                ->whereNotNull('user_id')->with(['members' => fn ($q) => $q->where('status', EntryMember::ACCEPTED)])->get(['id', 'user_id']);
+                ->whereNotNull('user_id')->with('acceptedMembers')->get(['id', 'user_id']);
             foreach ($entries as $entry) {
                 $this->teams[$entry->id] = $entry->teamIds();
             }

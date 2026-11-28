@@ -146,17 +146,30 @@ class Integrity
         foreach ($byEntry as $times) {
             asort($times);
             $keys = array_keys($times);
-            $stamps = array_values($times);
-            for ($i = 0, $j = 0; $i < count($stamps); $i++) {
-                while ($stamps[$i] - $stamps[$j] > 600) {
-                    $j++;
-                }
-                if ($i - $j + 1 >= 5) {
-                    for ($k = $j; $k <= $i; $k++) {
-                        $flags[$keys[$k]][] = 'burst';
-                    }
-                }
+            foreach ($this->window(array_values($times)) as $k) {
+                $flags[$keys[$k]][] = 'burst';
             }
         }
+    }
+
+    /**
+     * Positions (in time order) inside any ten-minute window holding five or more of the timestamps.
+     *
+     * @param list<int> $stamps sorted
+     * @return list<int>
+     */
+    private function window(array $stamps): array
+    {
+        $hit = [];
+        for ($i = 0, $j = 0; $i < count($stamps); $i++) {
+            while ($stamps[$i] - $stamps[$j] > 600) {
+                $j++;
+            }
+            if ($i - $j + 1 >= 5) {
+                $hit += array_fill_keys(range($j, $i), true);
+            }
+        }
+
+        return array_keys($hit);
     }
 }

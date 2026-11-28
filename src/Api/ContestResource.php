@@ -14,14 +14,16 @@ use ErnestDefoe\Rosette\Enum\Phase;
 use ErnestDefoe\Rosette\Integrity;
 use ErnestDefoe\Rosette\Picker;
 use ErnestDefoe\Rosette\Results;
+use ErnestDefoe\Rosette\Rewards;
 use Flarum\Api\Context;
 use Flarum\Api\Endpoint;
 use Flarum\Api\Resource\AbstractDatabaseResource;
-use Flarum\Api\Schema;
 use Flarum\Api\Sort\SortColumn;
 use Flarum\Discussion\Discussion;
 use Flarum\Foundation\ValidationException;
 use Flarum\Locale\TranslatorInterface;
+use Illuminate\Contracts\Queue\Queue;
+use ErnestDefoe\Rosette\Job\CatchUp;
 use Illuminate\Database\Eloquent\Builder;
 use Laminas\Diactoros\Response\JsonResponse;
 use Tobyz\JsonApiServer\Context as BaseContext;
@@ -34,7 +36,7 @@ use Tobyz\JsonApiServer\Context as BaseContext;
  * GET  /api/rosette-contests/{id}/next       the entry to rate next: {"entryId": 12|null}
  * GET  /api/rosette-contests/{id}/integrity  staff: ratings and votes worth a second look
  *
- * Opening a contest also runs any step that is due (results, final results) when the scheduler hasn't.
+ * Opening a contest queues any step that is due (judging alerts, results, final results) when the scheduler hasn't run it.
  *
  * @extends AbstractDatabaseResource<Contest>
  */
@@ -47,12 +49,14 @@ class ContestResource extends AbstractDatabaseResource
         private readonly Gate $gate,
         private readonly ContestWriter $writer,
         private readonly Results $results,
+        private readonly Queue $queue,
         private readonly Picker $picker,
         private readonly Integrity $integrity,
         private readonly ContestViewer $viewer,
         private readonly ContestCount $count,
         private readonly TranslatorInterface $translator,
         private readonly Covers $covers,
+        private readonly Rewards $rewards,
     ) {
     }
 
@@ -76,8 +80,11 @@ class ContestResource extends AbstractDatabaseResource
     public function find(string $id, BaseContext $context): ?object
     {
         $contest = $context instanceof Context ? parent::find($id, $context) : null;
-        if ($contest instanceof Contest) {
-            $this->results->catchUp($contest);
+        if ($contest instanceof Contest && $this->results->due($contest)) {
+            // The scheduler is behind: queue the step, never score the contest inside this request.
+            $this->queue->push(new CatchUp($contest->id));
+            // On a sync queue the step has run already: show it.
+            $contest->refresh();
         }
 
         return $contest;

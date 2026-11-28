@@ -25,7 +25,8 @@ class Covers
 
     private const MAX_BYTES = 8 * 1024 * 1024;
 
-    private const MAX_PIXELS = 50_000_000;
+    // Decoding costs about width × height × 4 bytes: 24 MP is ~100 MB, inside a usual PHP memory limit.
+    private const MAX_PIXELS = 24_000_000;
 
     private const ACCEPT = [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP];
 
@@ -67,11 +68,11 @@ class Covers
     /** A contest is going: its entries' covers go first, while the rows that name them still exist. */
     public function forgetContest(int $contestId): void
     {
-        $covers = Entry::query()->where('contest_id', $contestId)->whereNotNull('cover')->distinct()->pluck('cover')->all();
+        $covers = Ids::strings(Entry::query()->where('contest_id', $contestId)->whereNotNull('cover')->distinct()->pluck('cover'));
         Entry::query()->where('contest_id', $contestId)->update(['cover' => null]);
-        foreach ($covers as $cover) {
-            $this->forget(Ids::text($cover));
-        }
+        // One query for the files another entry still uses (the same picture entered twice has one file).
+        $shared = Ids::strings(Entry::query()->whereIn('cover', $covers)->distinct()->pluck('cover'));
+        $this->disk()->delete(array_values(array_diff($covers, $shared)));
     }
 
     private function bytes(mixed $file): string

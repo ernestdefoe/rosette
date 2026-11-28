@@ -25,9 +25,4 @@ enum Phase: string
         return $this === self::Provisional || $this === self::Final;
     }
 
-    /** Entries are open to everyone who may see the contest from judging on. */
-    public function showsEntries(): bool
-    {
-        return $this === self::Judging || $this->hasResults();
-    }
 }

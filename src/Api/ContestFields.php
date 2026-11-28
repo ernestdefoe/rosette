@@ -6,7 +6,6 @@ namespace ErnestDefoe\Rosette\Api;
 
 use Carbon\Carbon;
 use ErnestDefoe\Rosette\Contest;
-use ErnestDefoe\Rosette\Criterion;
 use ErnestDefoe\Rosette\Enum\Phase;
 use ErnestDefoe\Rosette\Ids;
 use Flarum\Api\Context;
@@ -108,10 +107,12 @@ trait ContestFields
     private function prizeFields(): array
     {
         $prizes = fn (Contest $c, Context $context): bool => $context->getActor()->hasPermission('rosette.prizes');
+        // Points need FoF Gamification's point-grants seam; without it they can't be paid, so they can't be set.
+        $points = fn (Contest $c, Context $context): bool => $prizes($c, $context) && $this->rewards->pointsAvailable();
 
         return [
             Schema\Integer::make('rewardBadgeId')->nullable()->writable($prizes),
-            Schema\Arr::make('rewardPoints')->writable($prizes)
+            Schema\Arr::make('rewardPoints')->writable($points)
                 ->get(fn (Contest $c): array => $c->rewardPoints())
                 ->set(fn (Contest $c, array $v) => $c->reward_points = $v === [] ? null : implode(',', array_slice(array_map(fn (int $n): int => max(0, $n), Ids::list($v)), 0, 3))),
         ];

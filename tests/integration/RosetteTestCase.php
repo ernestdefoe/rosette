@@ -63,14 +63,16 @@ abstract class RosetteTestCase extends TestCase
         $id = (int) $this->database()->table('rosette_contests')->insertGetId($overrides + [
             'discussion_id' => 1, 'user_id' => 2, 'kind' => 'jam', 'published_at' => $now, 'theme' => 'Only one light',
             'opens_at' => $now->copy()->subHour(), 'submissions_close_at' => $now->copy()->addDay(), 'judging_close_at' => $now->copy()->addDays(3),
-            'entry_types' => 'link,discussion', 'team_size' => 3, 'entries_per_member' => 1, 'format' => 'community', 'community_style' => 'ratings',
+            'entry_types' => 'link', 'team_size' => 3, 'entries_per_member' => 1, 'format' => 'community', 'community_style' => 'ratings',
             'min_ratings' => 1, 'require_open' => false, 'hide_entrants' => true, 'created_at' => $now, 'updated_at' => $now,
         ]);
         foreach ([['Fun', 40], ['Theme', 30], ['Polish', 30]] as $i => [$name, $weight]) {
             $this->database()->table('rosette_criteria')->insert(['id' => $id * 10 + $i + 1, 'contest_id' => $id, 'name' => $name, 'weight' => $weight, 'position' => $i]);
         }
         // Through the repository, so the copy the booted app keeps in memory changes too.
-        $this->app()->getContainer()->make(\Flarum\Settings\SettingsRepositoryInterface::class)->set('ernestdefoe-rosette.contest_count', 1);
+        $settings = $this->app()->getContainer()->make(\Flarum\Settings\SettingsRepositoryInterface::class);
+        $settings->set('ernestdefoe-rosette.contest_count', 1);
+        $settings->set('ernestdefoe-rosette.published_count', 1);
 
         return $id;
     }

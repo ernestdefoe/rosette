@@ -29,15 +29,21 @@ class Teams
         if ($entry->user_id !== $actor->id) {
             $this->fail('refused.permission');
         }
-        $size = 1 + EntryMember::query()->where('entry_id', $entry->id)->count();
-        if ($size >= $contest->team_size) {
+        $taken = Ids::list(EntryMember::query()->where('entry_id', $entry->id)->pluck('seat'));
+        $seat = null;
+        for ($i = 1; $i < $contest->team_size && $seat === null; $i++) {
+            $seat = in_array($i, $taken, true) ? null : $i;
+        }
+        if ($seat === null) {
             $this->fail('refused.team_full');
         }
-        if ($invitee->id === $entry->user_id || $invitee->isGuest() || $this->gate->isJudge($invitee, $contest)) {
+        // The invitee must be someone who could enter: permission, groups, not a judge.
+        if ($invitee->id === $entry->user_id || $this->gate->enterRefusal($invitee, $contest) !== null) {
             $this->fail('refused.invitee');
         }
 
         $member->user_id = $invitee->id;
+        $member->seat = $seat;
         $member->status = EntryMember::INVITED;
         $member->created_at = Carbon::now();
     }
@@ -50,13 +56,18 @@ class Teams
         if ($member->user_id !== $actor->id) {
             $this->fail('refused.permission');
         }
-        $owned = Entry::query()->where('contest_id', $contest->id)->where('user_id', $actor->id)->count();
-        $joined = EntryMember::query()->where('user_id', $actor->id)->where('status', EntryMember::ACCEPTED)
-            ->whereIn('entry_id', Entry::query()->where('contest_id', $contest->id)->select('id'))->count();
-        if ($owned + $joined >= $contest->entries_per_member) {
+        // Accepting is entering: the same rules apply (a member may have been made a judge since).
+        $refusal = $this->gate->enterRefusal($actor, $contest);
+        if ($refusal !== null) {
+            $this->fail('refused.'.$refusal);
+        }
+        if (Entries::taken($contest, $actor->id) >= $contest->entries_per_member) {
             $this->fail('refused.limit');
         }
 
+        if ($member->getOriginal('status') !== EntryMember::INVITED) {
+            $this->fail('refused.permission');
+        }
         $member->status = EntryMember::ACCEPTED;
         $member->accepted_at = Carbon::now();
     }

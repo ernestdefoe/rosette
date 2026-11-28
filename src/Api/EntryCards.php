@@ -53,16 +53,18 @@ class EntryCards
     /** Gives, renames or (empty) removes an entry's honorable mention. */
     public function mention(Entry $entry, ?string $label): void
     {
-        Award::query()->where('entry_id', $entry->id)->whereNull('criterion_id')->delete();
         $label = trim((string) $label);
-        if ($label !== '') {
-            $award = new Award();
-            $award->contest_id = $entry->contest_id;
-            $award->entry_id = $entry->id;
-            $award->label = mb_substr($label, 0, 60);
-            $award->created_at = Carbon::now();
-            $award->save();
-        }
+        $entry->getConnection()->transaction(function () use ($entry, $label): void {
+            Award::query()->where('entry_id', $entry->id)->whereNull('criterion_id')->delete();
+            if ($label !== '') {
+                $award = new Award();
+                $award->contest_id = $entry->contest_id;
+                $award->entry_id = $entry->id;
+                $award->label = mb_substr($label, 0, 60);
+                $award->created_at = Carbon::now();
+                $award->save();
+            }
+        });
         $entry->unsetRelation('awards');
     }
 

@@ -11,10 +11,13 @@ return Migration::createTable('rosette_entry_members', function (Blueprint $tabl
     $table->unsignedInteger('entry_id');
     $table->unsignedInteger('user_id');
     $table->string('status', 10)->default('invited');
+    // Numbered seats, unique per entry: two invitations racing for the last seat can't both take it.
+    $table->unsignedTinyInteger('seat');
     $table->dateTime('created_at')->nullable();
     $table->dateTime('accepted_at')->nullable();
 
     $table->unique(['entry_id', 'user_id']);
+    $table->unique(['entry_id', 'seat']);
     $table->index('user_id');
     $table->foreign('entry_id')->references('id')->on('rosette_entries')->cascadeOnDelete();
     $table->foreign('user_id')->references('id')->on('users')->cascadeOnDelete();

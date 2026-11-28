@@ -57,7 +57,7 @@ class DiscussionFields
     {
         $request = $context->request;
         $actor = $context->getActor();
-        if ($this->count->get() === 0) {
+        if ($this->count->all() === 0) {
             return null;
         }
         $state = $this->state[$request] ?? ['queued' => [], 'loaded' => []];

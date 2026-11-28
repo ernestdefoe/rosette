@@ -1,12 +1,11 @@
 import app from 'flarum/forum/app';
 import Component from 'flarum/common/Component';
 import Button from 'flarum/common/components/Button';
-import username from 'flarum/common/helpers/username';
 import type Mithril from 'mithril';
 import type Contest from '../models/Contest';
 import type Entry from '../models/Entry';
 import { t, tx } from '../util';
-import { atLeast, cover, refusal } from './bits';
+import { cover, refusal, teamNames } from './bits';
 import { openEntry, openRate } from './modals';
 
 interface Attrs {
@@ -19,7 +18,7 @@ interface Attrs {
 export default class EntryCard extends Component<Attrs> {
   view() {
     const { entry, contest } = this.attrs;
-    const team = this.team(entry);
+    const team = teamNames(entry);
     const target = entry.target();
 
     return (
@@ -56,13 +55,6 @@ export default class EntryCard extends Component<Attrs> {
         </div>
       </article>
     );
-  }
-
-  private team(entry: Entry): Mithril.Children[] {
-    const owner = entry.user();
-    if (!owner) return [];
-    const mates = (entry.members() || []).filter((member) => member && member.status() === 'accepted').map((member) => member!.user());
-    return [owner, ...mates].filter(Boolean).map((user, i) => [i ? ', ' : null, username(user!)]);
   }
 
   private status(entry: Entry, contest: Contest): Mithril.Children {

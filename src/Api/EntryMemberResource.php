@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ErnestDefoe\Rosette\Api;
 
 use ErnestDefoe\Rosette\EntryMember;
+use ErnestDefoe\Rosette\MemberLock;
 use ErnestDefoe\Rosette\Notification\TeamBlueprint;
 use ErnestDefoe\Rosette\Teams;
 use Flarum\Api\Context;
@@ -12,7 +13,10 @@ use Flarum\Api\Endpoint;
 use Flarum\Api\Resource\AbstractDatabaseResource;
 use Flarum\Api\Schema;
 use Flarum\Notification\NotificationSyncer;
+use Flarum\Foundation\ValidationException;
+use Flarum\Locale\TranslatorInterface;
 use Flarum\User\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Database\Eloquent\Builder;
 use Tobyz\JsonApiServer\Context as BaseContext;
 
@@ -27,8 +31,12 @@ use Tobyz\JsonApiServer\Context as BaseContext;
  */
 class EntryMemberResource extends AbstractDatabaseResource
 {
-    public function __construct(private readonly Teams $teams, private readonly NotificationSyncer $notifications)
-    {
+    public function __construct(
+        private readonly Teams $teams,
+        private readonly NotificationSyncer $notifications,
+        private readonly MemberLock $lock,
+        private readonly TranslatorInterface $translator,
+    ) {
     }
 
     public function type(): string
@@ -51,7 +59,7 @@ class EntryMemberResource extends AbstractDatabaseResource
     {
         return [
             Endpoint\Create::make()->authenticated()->can('rosette.enter')->defaultInclude(['user']),
-            Endpoint\Update::make()->authenticated()->defaultInclude(['user']),
+            Endpoint\Update::make()->authenticated()->can('accept')->defaultInclude(['user']),
             Endpoint\Delete::make()->authenticated()->can('remove'),
         ];
     }
@@ -59,8 +67,8 @@ class EntryMemberResource extends AbstractDatabaseResource
     public function fields(): array
     {
         return [
-            Schema\Str::make('status')->writableOnUpdate()->in([EntryMember::ACCEPTED])
-                ->set(fn (EntryMember $m, string $v, Context $c) => $this->teams->accept($c->getActor(), $m)),
+            // Accepting is checked and saved in update(), under the member's lock.
+            Schema\Str::make('status')->writableOnUpdate()->in([EntryMember::ACCEPTED]),
             Schema\Relationship\ToOne::make('entry')->type('rosette-entries')->writableOnCreate()->requiredOnCreate(),
             Schema\Relationship\ToOne::make('user')->type('users')->includable()->writableOnCreate()->requiredOnCreate(),
         ];
@@ -76,6 +84,41 @@ class EntryMemberResource extends AbstractDatabaseResource
         }
 
         return $model;
+    }
+
+    /**
+     * Two invitations racing for the last seat: the database refused the second.
+     *
+     * @param object $model
+     * @param BaseContext $context
+     */
+    public function create(object $model, BaseContext $context): object
+    {
+        try {
+            return $model instanceof EntryMember && $context instanceof Context ? parent::create($model, $context) : $model;
+        } catch (UniqueConstraintViolationException) {
+            throw new ValidationException(['team' => $this->translator->trans('ernestdefoe-rosette.api.refused.team_full')]);
+        }
+    }
+
+    /**
+     * An invitation accepted: checked and saved for one member at a time, since joining counts toward
+     * their entries in the contest.
+     *
+     * @param object $model
+     * @param BaseContext $context
+     */
+    public function update(object $model, BaseContext $context): object
+    {
+        if (! $model instanceof EntryMember || ! $context instanceof Context || ! $model->isDirty('status')) {
+            return $model;
+        }
+
+        return $this->lock->run('team', $context->getActor()->id, function () use ($model, $context): object {
+            $this->teams->accept($context->getActor(), $model);
+
+            return parent::update($model, $context);
+        });
     }
 
     /** @param EntryMember $model */

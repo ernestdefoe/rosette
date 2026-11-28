@@ -3,6 +3,7 @@ import type Mithril from 'mithril';
 import type Contest from '../models/Contest';
 import type { Phase } from '../models/Contest';
 import type Entry from '../models/Entry';
+import username from 'flarum/common/helpers/username';
 import { t, tx } from '../util';
 
 /** Criterion colours: the forum's primary colour first, then two that read on light and dark. */
@@ -121,6 +122,13 @@ export function weights(contest: Contest): Mithril.Children {
       )}
     </div>
   );
+}
+
+/** Who is on an entry (owner, then team mates who accepted), as names; empty while the contest hides them. */
+export function teamNames(entry: Entry): Mithril.Children[] {
+  const owner = entry.user();
+  const mates = (entry.members() || []).filter((member) => member && member.status() === 'accepted').map((member) => member!.user());
+  return [owner, ...mates].filter(Boolean).map((user, i) => [i ? ', ' : null, username(user!)]);
 }
 
 /** One plain sentence for a refusal key from the server. */

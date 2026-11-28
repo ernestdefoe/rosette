@@ -35,6 +35,16 @@ class Results
     ) {
     }
 
+    /** Whether a step is due that hasn't run (for the contest page, which queues it). */
+    public function due(Contest $contest): bool
+    {
+        $phase = $contest->phase();
+
+        return ($phase === Phase::Judging && $contest->judging_notified_at === null)
+            || ($phase->hasResults() && $contest->results_at === null)
+            || ($phase === Phase::Final && $contest->final_at === null);
+    }
+
     public function catchUp(Contest $contest): void
     {
         $phase = $contest->phase();
@@ -82,8 +92,21 @@ class Results
     /** Staff voided a rating or disqualified an entry: results out but not final are worked out again. */
     public function redecide(Contest $contest): void
     {
-        if ($contest->results_at !== null && $contest->final_at === null) {
+        if ($contest->results_at === null || $contest->final_at !== null) {
+            return;
+        }
+        // Claimed like decide(), so two staff changes at once don't write places over each other.
+        $now = Carbon::now();
+        $claimed = Contest::query()->whereKey($contest->id)->whereNull('final_at')
+            ->where(fn ($q) => $q->whereNull('deciding_at')->orWhere('deciding_at', '<', $now->copy()->subMinutes(10)))
+            ->update(['deciding_at' => $now]);
+        if ($claimed !== 1) {
+            return;
+        }
+        try {
             $this->write($contest);
+        } finally {
+            Contest::query()->whereKey($contest->id)->update(['deciding_at' => null]);
         }
     }
 
@@ -121,11 +144,23 @@ class Results
             'community_score' => isset($standings[$e->id]) ? $standings[$e->id]->community : null,
             'criteria_scores' => isset($standings[$e->id]) ? json_encode(array_map(fn (float $v): float => round($v, 2), $standings[$e->id]->criteria)) : null,
         ])->values()->all();
-        if ($rows !== []) {
-            Entry::query()->upsert($rows, ['id'], ['placement', 'score', 'judge_score', 'community_score', 'criteria_scores']);
-        }
+        $awards = $this->awards($contest, $standings);
+        // Places and awards change together or not at all.
+        Entry::query()->getConnection()->transaction(function () use ($rows, $awards, $contest): void {
+            if ($rows !== []) {
+                Entry::query()->upsert($rows, ['id'], ['placement', 'score', 'judge_score', 'community_score', 'criteria_scores']);
+            }
+            Award::query()->where('contest_id', $contest->id)->whereNotNull('criterion_id')->delete();
+            Award::query()->insert($awards);
+        });
+    }
 
-        Award::query()->where('contest_id', $contest->id)->whereNotNull('criterion_id')->delete();
+    /**
+     * @param array<int, \ErnestDefoe\Rosette\Scoring\Standing> $standings
+     * @return list<array{contest_id: int, entry_id: int, criterion_id: int, created_at: Carbon}>
+     */
+    private function awards(Contest $contest, array $standings): array
+    {
         if ($contest->category_awards) {
             $awards = [];
             foreach ($this->placer->awards($standings, Ids::list($contest->criteria->modelKeys())) as $criterion => $entryIds) {
@@ -133,7 +168,10 @@ class Results
                     $awards[] = ['contest_id' => $contest->id, 'entry_id' => $entryId, 'criterion_id' => $criterion, 'created_at' => Carbon::now()];
                 }
             }
-            Award::query()->insert($awards);
+
+            return $awards;
         }
+
+        return [];
     }
 }

@@ -24,7 +24,7 @@ class Picker
         $candidates = Entry::query()->whereVisibleTo($actor)->where('rosette_entries.contest_id', $contest->id)
             ->whereNotNull('rosette_entries.approved_at')->whereNull('rosette_entries.disqualified_at')
             ->whereNotIn('rosette_entries.id', $done)
-            ->with(['members' => fn ($q) => $q->where('status', EntryMember::ACCEPTED)])
+            ->with('acceptedMembers')
             ->get(['rosette_entries.id', 'rosette_entries.user_id', 'rosette_entries.rater_count'])
             ->reject(fn (Entry $e): bool => in_array($actor->id, $e->teamIds(), true));
         if ($candidates->isEmpty()) {
@@ -49,7 +49,7 @@ class Picker
     /** A member's own stable order: the same entries in a different order for each member. */
     public static function shuffle(int $entryId, int $userId): int
     {
-        return ($entryId * self::seed($userId)) % 10007;
+        return (($entryId % 10007) * self::seed($userId)) % 10007;
     }
 
     public static function seed(int $userId): int

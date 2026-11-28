@@ -95,10 +95,11 @@ class ContestTest extends RosetteTestCase
         $this->assertSame(403, $patch(3, ['theme' => 'Mine now'])->getStatusCode());
         $this->assertSame(200, $patch(2, ['theme' => 'Two lights'])->getStatusCode());
 
-        $patch(2, ['rewardPoints' => [100, 50, 25]]);
-        $this->assertNull($this->database()->table('rosette_contests')->where('id', $id)->value('reward_points'));
-        $patch(1, ['rewardPoints' => [100, 50, 25]]);
-        $this->assertSame('100,50,25', $this->database()->table('rosette_contests')->where('id', $id)->value('reward_points'));
+        // Prizes need their own permission (points also need FoF Gamification: see the test below).
+        $patch(2, ['rewardBadgeId' => 1]);
+        $this->assertNull($this->database()->table('rosette_contests')->where('id', $id)->value('reward_badge_id'));
+        $patch(1, ['rewardBadgeId' => 1]);
+        $this->assertSame(1, (int) $this->database()->table('rosette_contests')->where('id', $id)->value('reward_badge_id'));
     }
 
     #[Test]
@@ -116,5 +117,60 @@ class ContestTest extends RosetteTestCase
         $this->assertSame(422, $patch(3)->getStatusCode());
         $this->assertSame(200, $patch(1)->getStatusCode());
         $this->assertSame('scoring_changed', $this->database()->table('rosette_audit')->value('action'));
+    }
+
+    private function patch(int $as, int $id, array $attributes): int
+    {
+        return $this->send($this->request('PATCH', "/api/rosette-contests/$id", ['authenticatedAs' => $as, 'json' => ['data' => [
+            'type' => 'rosette-contests', 'id' => (string) $id, 'attributes' => $attributes,
+        ]]]))->getStatusCode();
+    }
+
+    #[Test]
+    public function unpublishing_in_the_same_save_does_not_unlock_scoring(): void
+    {
+        $id = $this->contest(['user_id' => 3, 'opens_at' => \Carbon\Carbon::now()->subDays(3), 'submissions_close_at' => \Carbon\Carbon::now()->subDay()]);
+        $this->database()->table('group_permission')->where('permission', 'rosette.manage')->delete();
+        $this->database()->table('group_permission')->insert(['permission' => 'rosette.run', 'group_id' => 3]);
+
+        $this->assertSame(422, $this->patch(3, $id, ['published' => false, 'scale' => 10]));
+        $this->assertSame(422, $this->patch(3, $id, ['judgingCloseAt' => \Carbon\Carbon::now()->addDays(30)->toIso8601String(), 'opensAt' => \Carbon\Carbon::now()->addDays(20)->toIso8601String(), 'submissionsCloseAt' => \Carbon\Carbon::now()->addDays(25)->toIso8601String(), 'scale' => 10]));
+        $this->assertSame(5, (int) $this->database()->table('rosette_contests')->value('scale'));
+    }
+
+    #[Test]
+    public function the_schedule_is_fixed_once_results_are_out(): void
+    {
+        $id = $this->contest(['results_at' => \Carbon\Carbon::now()]);
+
+        $this->assertSame(422, $this->patch(2, $id, ['judgingCloseAt' => \Carbon\Carbon::now()->addDays(9)->toIso8601String()]));
+        $this->assertSame(200, $this->patch(2, $id, ['theme' => 'Still fine']));
+    }
+
+    #[Test]
+    public function entrants_cannot_be_hidden_when_discussions_are_entered(): void
+    {
+        $id = $this->contest();
+
+        $this->assertSame(422, $this->patch(2, $id, ['entryTypes' => ['link', 'discussion'], 'hideEntrants' => true]));
+        $this->assertSame(200, $this->patch(2, $id, ['entryTypes' => ['link', 'discussion'], 'hideEntrants' => false]));
+    }
+
+    #[Test]
+    public function judges_must_be_real_members(): void
+    {
+        $id = $this->contest(['format' => 'judges']);
+
+        $this->assertSame(200, $this->patch(2, $id, ['judgeIds' => [7, 99999]]));
+        $this->assertSame([7], array_map(intval(...), $this->database()->table('rosette_judges')->pluck('user_id')->all()));
+    }
+
+    #[Test]
+    public function podium_points_cannot_be_set_without_fof_gamification(): void
+    {
+        $id = $this->contest();
+
+        $this->patch(1, $id, ['rewardPoints' => [100, 50, 25]]);
+        $this->assertNull($this->database()->table('rosette_contests')->where('id', $id)->value('reward_points'));
     }
 }

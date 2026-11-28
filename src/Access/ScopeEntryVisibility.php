@@ -31,7 +31,7 @@ class ScopeEntryVisibility
             $q->where(fn (Builder $live) => $live->whereNotNull('rosette_entries.approved_at')->whereNull('rosette_entries.disqualified_at'));
             if (! $actor->isGuest()) {
                 $q->orWhere('rosette_entries.user_id', $actor->id)
-                    ->orWhereExists(fn (QueryBuilder $m) => $m->from('rosette_entry_members')
+                    ->orWhereExists(fn (QueryBuilder $m) => $m->select('rosette_entry_members.id')->from('rosette_entry_members')
                         ->whereColumn('rosette_entry_members.entry_id', 'rosette_entries.id')
                         ->where('rosette_entry_members.user_id', $actor->id))
                     ->orWhereIn('rosette_entries.contest_id', Contest::query()->where('rosette_contests.user_id', $actor->id)->select('rosette_contests.id'));

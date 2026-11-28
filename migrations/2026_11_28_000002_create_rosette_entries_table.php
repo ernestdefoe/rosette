@@ -38,6 +38,7 @@ return Migration::createTable('rosette_entries', function (Blueprint $table) {
     $table->unique(['contest_id', 'user_id', 'slot']);
     $table->index(['contest_id', 'placement']);
     $table->index('user_id');
+    $table->index('cover');
     $table->foreign('contest_id')->references('id')->on('rosette_contests')->cascadeOnDelete();
     $table->foreign('user_id')->references('id')->on('users')->nullOnDelete();
     $table->foreign('discussion_id')->references('id')->on('discussions')->nullOnDelete();

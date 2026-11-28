@@ -115,7 +115,8 @@ return [
 
     (new Extend\Settings())
         ->default('ernestdefoe-rosette.show_nav', true)
-        ->default('ernestdefoe-rosette.contest_count', 0),
+        ->default('ernestdefoe-rosette.contest_count', 0)
+        ->default('ernestdefoe-rosette.published_count', 0),
 
     // Other extensions, each wired in only while it is enabled. Nothing else checks what's installed.
     (new Extend\Conditional())
@@ -133,6 +134,8 @@ return [
         ->whenExtensionEnabled('fof-badges', fn (): array => [
             new Feature('badges'),
             (new Extend\ServiceProvider())->register(Integration\Badges\Provider::class),
+            // 🚨 FoF Badges has no listener of its own for other extensions' events, so Rosette asks its evaluator.
+            (new Extend\Event())->listen(ContestFinalized::class, Integration\Badges\QueueBadges::class),
         ])
         ->whenExtensionEnabled('fof-gamification', fn (): array => [new Feature('gamification')])
         ->whenExtensionEnabled('flarum-tags', fn (): array => [new Feature('tags')])

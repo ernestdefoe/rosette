@@ -11,6 +11,8 @@ ernestdefoe-rosette:
       judges: Pick at least one judge, or let the community decide.
       entryTypes: Pick at least one kind of entry this forum supports.
       locked: Scoring can't change once judging has started.
+      schedule_locked: The schedule can't change once results are out.
+      hide_entrants: Discussions and Garage builds show who made them, so entrants can't be hidden in a contest that takes them.
       entry_type: This contest doesn't take that kind of entry.
       discussion: Pick a discussion you started (not the contest's own).
       discussion_tag: That discussion isn't in the tag this contest asks for.
@@ -42,6 +44,7 @@ ernestdefoe-rosette:
       no_votes_left: You've used all your votes. Take one back to vote for this.
       team_full: This team is full.
       invitee: That member can't join this team.
+    busy: Something else is changing this right now. Please try again.
     cover:
       missing: Choose a picture.
       too_big: That picture is too big. Use one under 8 MB.
@@ -302,7 +305,7 @@ ernestdefoe-rosette:
       category_awards: Give an award for the best entry on each criterion
       fair_play: Fair play
       hide_entrants: Hide who made each entry until results
-      hide_entrants_help: Discussions and Garage builds still show who made them.
+      hide_entrants_help: Not with discussion or Garage build entries, which show who made them.
       require_open: Members must open an entry before rating it
       least_rated_first: Show the least-rated entries first
       least_rated_first_help: Members who rate more see their own entry shown more.

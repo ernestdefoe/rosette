@@ -33,7 +33,7 @@ class UserFilter implements FilterInterface
         $actor = $state->getActor();
         $state->getQuery()->where(function (Builder $q) use ($userId) {
             $q->where('rosette_entries.user_id', $userId)
-                ->orWhereExists(fn (QueryBuilder $m) => $m->from('rosette_entry_members')
+                ->orWhereExists(fn (QueryBuilder $m) => $m->select('rosette_entry_members.id')->from('rosette_entry_members')
                     ->whereColumn('rosette_entry_members.entry_id', 'rosette_entries.id')
                     ->where('rosette_entry_members.user_id', $userId)->where('rosette_entry_members.status', 'accepted'));
         }, null, null, $negate ? 'and not' : 'and');

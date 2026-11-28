@@ -22,6 +22,9 @@ use Illuminate\Database\ConnectionInterface;
  */
 class ContestWriter
 {
+    /** The fields that say when things happen. */
+    public const SCHEDULE = ['opens_at', 'submissions_close_at', 'grace_minutes', 'judging_close_at', 'provisional_hours'];
+
     /** The fields that decide the result. */
     public const SCORING = ['format', 'community_style', 'scale', 'judge_weight', 'normalize', 'min_ratings', 'trim_outliers'];
 
@@ -68,6 +71,8 @@ class ContestWriter
             'team_size' => $jam ? 3 : 1,
             'format' => $jam ? 'mixed' : 'community',
             'provisional_hours' => $jam ? 48 : 0,
+            // A contest takes discussions by default, and a discussion shows its author: nothing to hide.
+            'hide_entrants' => $jam,
         ];
         foreach ($defaults as $key => $value) {
             if ($contest->getAttribute($key) === null) {
@@ -103,6 +108,7 @@ class ContestWriter
             'criteria' => $this->criteriaError($contest),
             'judges' => $this->judgesError($contest),
             'entryTypes' => $this->typesError($contest),
+            'hideEntrants' => $this->hidingError($contest),
         ], fn (?string $e): bool => $e !== null);
 
         if ($errors !== []) {
@@ -124,7 +130,8 @@ class ContestWriter
                 $this->writeCriteria($contest, $criteria);
             }
             if ($judges !== null) {
-                $contest->judges()->sync($judges);
+                // Only members who exist: an unknown id would fail the foreign key.
+                $contest->judges()->sync(Ids::list(User::query()->whereIn('id', $judges)->pluck('id')));
             }
         });
         unset($this->criteria[$contest], $this->judges[$contest]);
@@ -169,8 +176,8 @@ class ContestWriter
      */
     private function guardScoring(Contest $contest, User $actor): void
     {
-        $started = $contest->exists && in_array($contest->getOriginal('published_at') !== null ? $contest->phase() : Phase::Draft, [Phase::Judging, Phase::Provisional, Phase::Final], true);
         $changed = $contest->isDirty(self::SCORING) || isset($this->criteria[$contest]);
+        $started = $this->started($contest);
         if (! $started || ! $changed) {
             return;
         }
@@ -180,8 +187,29 @@ class ContestWriter
         $this->audit($contest, $actor, 'scoring_changed');
     }
 
+    /**
+     * Whether judging had started before this save, read from the stored values: a PATCH that also
+     * unpublishes the contest or moves its dates can't talk its way past the lock.
+     */
+    private function started(Contest $contest): bool
+    {
+        if (! $contest->exists) {
+            return false;
+        }
+        $stored = new Contest();
+        $stored->setRawAttributes($contest->getRawOriginal());
+
+        return $stored->results_at !== null || $stored->judging_notified_at !== null
+            || in_array($stored->phase(), [Phase::Judging, Phase::Provisional, Phase::Final], true);
+    }
+
     private function scheduleError(Contest $contest): ?string
     {
+        // Once results exist, the schedule stays: reopening judging would leave the placings (and prizes) stale.
+        if ($contest->exists && $contest->getRawOriginal('results_at') !== null && $contest->isDirty(self::SCHEDULE)) {
+            return 'schedule_locked';
+        }
+
         $ordered = $contest->opens_at->lt($contest->submissions_close_at)
             && $contest->graceEndsAt()->lte($contest->judging_close_at);
 
@@ -204,6 +232,14 @@ class ContestWriter
         $count = isset($this->judges[$contest]) ? count($this->judges[$contest]) : $contest->judges()->count();
 
         return $count > 0 ? null : 'judges';
+    }
+
+    /** A discussion or a Garage build always shows who made it, so a contest that takes them can't promise to hide entrants. */
+    private function hidingError(Contest $contest): ?string
+    {
+        $shows = array_filter($contest->entryTypes(), fn (EntryType $t): bool => $t === EntryType::Discussion || $t === EntryType::Build);
+
+        return $contest->hide_entrants && $shows !== [] ? 'hide_entrants' : null;
     }
 
     private function typesError(Contest $contest): ?string

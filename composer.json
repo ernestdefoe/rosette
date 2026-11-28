@@ -42,7 +42,6 @@
         "fof/badges": "A badge for the winners, and badge triggers for contests won, podium finishes and entries.",
         "fof/gamification": "Points for first, second and third place.",
         "flarum/tags": "Discussion entries can be limited to one tag.",
-        "flarum/gdpr": "A member's ratings, votes and notes are in their data export.",
         "ernestdefoe/shutter": "Photo contests. With both installed, Rosette's sidebar link reads Challenges."
     },
     "autoload": {
@@ -66,7 +65,6 @@
             },
             "optional-dependencies": [
                 "flarum/tags",
-                "flarum/gdpr",
                 "fof/upload",
                 "fof/badges",
                 "fof/gamification",

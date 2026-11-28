@@ -92,7 +92,7 @@ class Entry extends AbstractModel
     public function teamIds(): array
     {
         $ids = $this->user_id !== null ? [$this->user_id] : [];
-        foreach ($this->members as $member) {
+        foreach ($this->relationLoaded('acceptedMembers') ? $this->acceptedMembers : $this->members as $member) {
             if ($member->status === EntryMember::ACCEPTED) {
                 $ids[] = $member->user_id;
             }
@@ -123,6 +123,17 @@ class Entry extends AbstractModel
     public function members(): HasMany
     {
         return $this->hasMany(EntryMember::class)->orderBy('rosette_entry_members.id');
+    }
+
+    /**
+     * Team mates who accepted. Loading this one instead of `members` leaves pending invitations out; teamIds()
+     * reads whichever is loaded.
+     *
+     * @return HasMany<EntryMember, $this>
+     */
+    public function acceptedMembers(): HasMany
+    {
+        return $this->hasMany(EntryMember::class)->where('rosette_entry_members.status', EntryMember::ACCEPTED);
     }
 
     /** @return HasMany<Rating, $this> */

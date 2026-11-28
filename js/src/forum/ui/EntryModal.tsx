@@ -59,27 +59,9 @@ export default class EntryModal extends FormModal<Attrs> {
   }
 
   content() {
-    const types = this.attrs.contest.entryTypes();
     return (
       <div className="Modal-body Rosette RosetteForm">
-        {types.length > 1 ? (
-          <div className="Form-group">
-            <label>{t('entry_form.type')}</label>
-            <div className="Rosette-seg" role="radiogroup">
-              {types.map((type) => (
-                <Button
-                  className={'Button' + (this.type() === type ? ' active' : '')}
-                  role="radio"
-                  aria-checked={this.type() === type}
-                  disabled={!!this.attrs.entry}
-                  onclick={() => this.switchType(type)}
-                >
-                  {t(`type.${type}`)}
-                </Button>
-              ))}
-            </div>
-          </div>
-        ) : null}
+        {this.typePicker()}
         {this.targetField()}
         <div className="Form-group">
           <label for="rosette-title">{t('entry_form.name')}</label>
@@ -101,18 +83,48 @@ export default class EntryModal extends FormModal<Attrs> {
           <p className="helpText">{t('entry_form.cover_help')}</p>
         </div>
         {this.attrs.entry && this.attrs.contest.teamSize() > 1 ? this.team(this.attrs.entry) : null}
-        <div className="Rosette-actions" style={{ justifyContent: 'space-between' }}>
-          {this.attrs.entry ? (
-            <Button className="Button Button--danger" onclick={() => this.withdraw()} disabled={this.loading}>
-              {t('entry_form.withdraw')}
+        {this.actions()}
+      </div>
+    );
+  }
+
+  /** Which kind of entry, when the contest takes more than one (fixed once entered). */
+  private typePicker(): Mithril.Children {
+    const types = this.attrs.contest.entryTypes();
+    if (types.length < 2) return null;
+    return (
+      <div className="Form-group">
+        <label>{t('entry_form.type')}</label>
+        <div className="Rosette-seg" role="radiogroup">
+          {types.map((type) => (
+            <Button
+              className={'Button' + (this.type() === type ? ' active' : '')}
+              role="radio"
+              aria-checked={this.type() === type}
+              disabled={!!this.attrs.entry}
+              onclick={() => this.switchType(type)}
+            >
+              {t(`type.${type}`)}
             </Button>
-          ) : (
-            <span />
-          )}
-          <Button className="Button Button--primary" type="submit" loading={this.loading} disabled={this.uploading}>
-            {t(this.attrs.entry ? 'entry_form.save' : 'entry_form.submit')}
-          </Button>
+          ))}
         </div>
+      </div>
+    );
+  }
+
+  private actions(): Mithril.Children {
+    return (
+      <div className="Rosette-actions" style={{ justifyContent: 'space-between' }}>
+        {this.attrs.entry ? (
+          <Button className="Button Button--danger" onclick={() => this.withdraw()} disabled={this.loading}>
+            {t('entry_form.withdraw')}
+          </Button>
+        ) : (
+          <span />
+        )}
+        <Button className="Button Button--primary" type="submit" loading={this.loading} disabled={this.uploading}>
+          {t(this.attrs.entry ? 'entry_form.save' : 'entry_form.submit')}
+        </Button>
       </div>
     );
   }
@@ -120,17 +132,7 @@ export default class EntryModal extends FormModal<Attrs> {
   private targetField(): Mithril.Children {
     switch (this.type()) {
       case 'link':
-        return [
-          <div className="Form-group">
-            <label for="rosette-url">{t('entry_form.url')}</label>
-            <input id="rosette-url" className="FormControl" type="url" inputmode="url" required placeholder="https://" bidi={this.url} />
-            {this.attrs.contest.linkHosts() ? <p className="helpText">{t('entry_form.hosts', { hosts: this.attrs.contest.linkHosts() })}</p> : null}
-          </div>,
-          <div className="Form-group">
-            <label for="rosette-source">{t('entry_form.source')}</label>
-            <input id="rosette-source" className="FormControl" type="url" inputmode="url" placeholder="https://" bidi={this.sourceUrl} />
-          </div>,
-        ];
+        return this.linkFields();
       case 'file':
         return (
           <div className="Form-group">
@@ -169,6 +171,20 @@ export default class EntryModal extends FormModal<Attrs> {
           </div>
         );
     }
+  }
+
+  private linkFields(): Mithril.Children {
+    return [
+      <div className="Form-group">
+        <label for="rosette-url">{t('entry_form.url')}</label>
+        <input id="rosette-url" className="FormControl" type="url" inputmode="url" required placeholder="https://" bidi={this.url} />
+        {this.attrs.contest.linkHosts() ? <p className="helpText">{t('entry_form.hosts', { hosts: this.attrs.contest.linkHosts() })}</p> : null}
+      </div>,
+      <div className="Form-group">
+        <label for="rosette-source">{t('entry_form.source')}</label>
+        <input id="rosette-source" className="FormControl" type="url" inputmode="url" placeholder="https://" bidi={this.sourceUrl} />
+      </div>,
+    ];
   }
 
   private team(entry: Entry): Mithril.Children {
