@@ -112,14 +112,6 @@ class EntryResource extends AbstractDatabaseResource
     }
 
     /** @param Entry $model */
-    public function creating(object $model, BaseContext $context): ?object
-    {
-        /** @var Context $context */
-        $this->writer->prepare($model, $context->getActor(), $this->ip($context));
-
-        return $model;
-    }
-
     /** @param Entry $model */
     public function updating(object $model, BaseContext $context): ?object
     {
@@ -159,6 +151,7 @@ class EntryResource extends AbstractDatabaseResource
     {
         $this->covers->forget($model->cover);
         $this->writer->recount($model->contest);
+        $this->results->redecide($model->contest);
     }
 
     /**
@@ -173,8 +166,12 @@ class EntryResource extends AbstractDatabaseResource
             return $model;
         }
         try {
-            // Under the member's lock, like accepting an invitation: both count toward entries per member.
-            return $this->lock->run('team', $context->getActor()->id, fn (): object => parent::create($model, $context));
+            // Counted and saved under the member's lock, like accepting an invitation: both count toward entries per member.
+            return $this->lock->run('team', $context->getActor()->id, function () use ($model, $context): object {
+                $this->writer->prepare($model, $context->getActor(), $this->ip($context));
+
+                return parent::create($model, $context);
+            });
         } catch (UniqueConstraintViolationException) {
             throw new ValidationException(['contest' => $this->translator->trans('ernestdefoe-rosette.api.refused.limit')]);
         }

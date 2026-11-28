@@ -25,12 +25,14 @@ use ErnestDefoe\Rosette\Extend\Feature;
 use ErnestDefoe\Rosette\Integration;
 use ErnestDefoe\Rosette\Listener\ForgetCovers;
 use ErnestDefoe\Rosette\Listener\QueueFinalWork;
+use ErnestDefoe\Rosette\Listener\RefreshCounts;
 use ErnestDefoe\Rosette\Notification;
 use ErnestDefoe\Rosette\RosetteServiceProvider;
 use ErnestDefoe\Rosette\Search;
 use ErnestDefoe\Rosette\Throttle;
 use Flarum\Api\Resource\DiscussionResource;
 use Flarum\Api\Resource\ForumResource;
+use Flarum\Discussion\Event\Deleted as DiscussionDeleted;
 use Flarum\Discussion\Event\Deleting as DiscussionDeleting;
 use Flarum\Extend;
 use Flarum\Foundation\Paths;
@@ -102,7 +104,8 @@ return [
 
     (new Extend\Event())
         ->listen(ContestFinalized::class, QueueFinalWork::class)
-        ->listen(DiscussionDeleting::class, ForgetCovers::class),
+        ->listen(DiscussionDeleting::class, ForgetCovers::class)
+        ->listen(DiscussionDeleted::class, RefreshCounts::class),
 
     (new Extend\ThrottleApi())
         ->set('rosette-invites', Throttle::class),

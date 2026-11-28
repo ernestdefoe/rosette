@@ -1,4 +1,5 @@
 import app from 'flarum/forum/app';
+import type { ApiPayloadSingle } from 'flarum/common/Store';
 import FormModal, { type IFormModalAttrs } from 'flarum/common/components/FormModal';
 import Button from 'flarum/common/components/Button';
 import Stream from 'flarum/common/utils/Stream';
@@ -344,13 +345,13 @@ export default class EntryModal extends FormModal<Attrs> {
     const body = new FormData();
     body.append('cover', this.cover!);
     return app
-      .request({
+      .request<ApiPayloadSingle>({
         method: 'POST',
         url: `${app.forum.attribute('apiUrl')}/rosette-entries/${entry.id()}/cover`,
         serialize: (raw: FormData) => raw,
         body,
       })
-      .then((payload) => app.store.pushPayload(payload as any));
+      .then((payload) => app.store.pushPayload(payload));
   }
 
   private invite(entry: Entry, user: User): void {

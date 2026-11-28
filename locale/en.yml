@@ -44,6 +44,7 @@ ernestdefoe-rosette:
       no_votes_left: You've used all your votes. Take one back to vote for this.
       team_full: This team is full.
       invitee: That member can't join this team.
+      already_invited: That member is already invited to this team.
     busy: Something else is changing this right now. Please try again.
     cover:
       missing: Choose a picture.

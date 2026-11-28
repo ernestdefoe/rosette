@@ -60,6 +60,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property Carbon|null $deciding_at
  * @property Carbon|null $results_at
  * @property Carbon|null $final_at
+ * @property Carbon|null $rescore_wanted_at
  * @property Carbon $created_at
  * @property Carbon $updated_at
  * @property Discussion|null $discussion
@@ -108,6 +109,7 @@ class Contest extends AbstractModel
         'deciding_at' => 'datetime',
         'results_at' => 'datetime',
         'final_at' => 'datetime',
+        'rescore_wanted_at' => 'datetime',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
     ];

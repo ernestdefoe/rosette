@@ -126,4 +126,18 @@ class RatingTest extends RosetteTestCase
         $this->rate(4, $c, $id, [3, 3, 3]);
         $this->assertNull($next(4));
     }
+
+    #[Test]
+    public function a_void_survives_taking_the_rating_back_and_rating_again(): void
+    {
+        [$id, $entry] = $this->judging();
+        $this->rate(4, $entry, $id, [5, 5, 5]);
+        $this->send($this->request('POST', "/api/rosette-entries/$entry/void", ['authenticatedAs' => 2, 'json' => ['userId' => 4]]));
+
+        $this->send($this->request('DELETE', "/api/rosette-entries/$entry/rating", ['authenticatedAs' => 4]));
+        $this->rate(4, $entry, $id, [5, 5, 5]);
+
+        $this->assertSame(3, $this->database()->table('rosette_ratings')->where('user_id', 4)->whereNotNull('voided_at')->count());
+        $this->assertSame(0, (int) $this->database()->table('rosette_entries')->value('rater_count'));
+    }
 }

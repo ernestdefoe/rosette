@@ -29,6 +29,9 @@ class Teams
         if ($entry->user_id !== $actor->id) {
             $this->fail('refused.permission');
         }
+        if (EntryMember::query()->where('entry_id', $entry->id)->where('user_id', $invitee->id)->exists()) {
+            $this->fail('refused.already_invited');
+        }
         $taken = Ids::list(EntryMember::query()->where('entry_id', $entry->id)->pluck('seat'));
         $seat = null;
         for ($i = 1; $i < $contest->team_size && $seat === null; $i++) {

@@ -105,7 +105,7 @@ export default class ContestsPage extends Page {
     app.composer
       .load(() => import('flarum/forum/components/DiscussionComposer'), { user: app.session.user })
       .then(() => {
-        (app.composer as any).body.attrs.rosetteContest = { kind: 'contest' };
+        app.composer.body.attrs.rosetteContest = { kind: 'contest' };
         app.composer.show();
       });
   }

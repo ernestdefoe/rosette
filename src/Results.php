@@ -100,32 +100,38 @@ class Results
 
     /**
      * Writes places again while results are under review. Claimed like decide(), so two rescores never write
-     * over each other; false when another holds the claim (the Redecide job then tries again).
+     * over each other. One that finds the claim taken leaves a "rescore wanted" mark instead, and the claimer
+     * writes again before letting go, so the last change always lands.
      */
-    public function rescore(Contest $contest): bool
+    public function rescore(Contest $contest): void
     {
         if ($contest->results_at === null || $contest->final_at !== null) {
-            return true;
+            return;
         }
         $now = Carbon::now();
         $claimed = Contest::query()->whereKey($contest->id)->whereNull('final_at')
             ->where(fn ($q) => $q->whereNull('deciding_at')->orWhere('deciding_at', '<', $now->copy()->subMinutes(10)))
-            ->update(['deciding_at' => $now]);
+            ->update(['deciding_at' => $now, 'rescore_wanted_at' => null]);
         if ($claimed !== 1) {
-            return false;
+            Contest::query()->whereKey($contest->id)->update(['rescore_wanted_at' => $now]);
+
+            return;
         }
         try {
-            $this->write($contest);
+            do {
+                $this->write($contest);
+                $again = Contest::query()->whereKey($contest->id)->whereNotNull('rescore_wanted_at')->update(['rescore_wanted_at' => null]) === 1;
+            } while ($again);
         } finally {
             Contest::query()->whereKey($contest->id)->update(['deciding_at' => null]);
         }
-
-        return true;
     }
 
     public function finalize(Contest $contest): void
     {
-        $claimed = Contest::query()->whereKey($contest->id)->whereNull('final_at')->update(['final_at' => Carbon::now()]);
+        // Not while a rescore runs or is owed: prizes are paid on the places as they finally stand.
+        $claimed = Contest::query()->whereKey($contest->id)->whereNull('final_at')->whereNull('deciding_at')->whereNull('rescore_wanted_at')
+            ->update(['final_at' => Carbon::now()]);
         if ($claimed !== 1) {
             return;
         }
@@ -162,6 +168,7 @@ class Results
             // Only entries still there: an upsert would bring back one withdrawn while the contest was scored.
             $still = array_flip(Ids::list(Entry::query()->whereIn('id', array_column($rows, 'id'))->pluck('id')));
             $rows = array_values(array_filter($rows, fn (array $row): bool => isset($still[$row['id']])));
+            $awards = array_values(array_filter($awards, fn (array $award): bool => isset($still[$award['entry_id']])));
             if ($rows !== []) {
                 Entry::query()->upsert($rows, ['id'], ['placement', 'score', 'judge_score', 'community_score', 'criteria_scores']);
             }

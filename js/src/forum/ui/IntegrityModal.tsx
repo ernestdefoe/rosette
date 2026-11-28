@@ -3,6 +3,7 @@ import Modal, { type IInternalModalAttrs } from 'flarum/common/components/Modal'
 import Button from 'flarum/common/components/Button';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import type Contest from '../models/Contest';
+import type Mithril from 'mithril';
 import { t, tx } from '../util';
 
 interface Attrs extends IInternalModalAttrs {
@@ -24,7 +25,7 @@ export default class IntegrityModal extends Modal<Attrs> {
   private flagged: Flagged[] | null = null;
   private busy = '';
 
-  oninit(vnode: any) {
+  oninit(vnode: Mithril.Vnode<Attrs, this>) {
     super.oninit(vnode);
     this.load();
   }

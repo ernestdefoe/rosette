@@ -68,7 +68,8 @@ class Ballot
     {
         $this->allowed($actor, $entry);
         $entry->getConnection()->transaction(function () use ($actor, $entry): void {
-            Rating::query()->where('entry_id', $entry->id)->where('user_id', $actor->id)->delete();
+            // A voided rating stays: taking it back and rating again must not undo staff's decision.
+            Rating::query()->where('entry_id', $entry->id)->where('user_id', $actor->id)->whereNull('voided_at')->delete();
             Note::query()->where('entry_id', $entry->id)->where('user_id', $actor->id)->delete();
             $this->recount($entry);
         });
@@ -117,7 +118,8 @@ class Ballot
     public function unvote(User $actor, Entry $entry): void
     {
         $this->allowed($actor, $entry);
-        Vote::query()->where('entry_id', $entry->id)->where('user_id', $actor->id)->delete();
+        // A voided vote stays (see unrate()).
+        Vote::query()->where('entry_id', $entry->id)->where('user_id', $actor->id)->whereNull('voided_at')->delete();
         $this->recount($entry);
     }
 

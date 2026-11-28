@@ -95,7 +95,8 @@ class ContestWriter
     /** @param list<int> $userIds */
     public function setJudges(Contest $contest, array $userIds): void
     {
-        $this->judges[$contest] = array_values(array_unique($userIds));
+        // Only members who exist, so "no judges" can't hide behind ids that will never be saved.
+        $this->judges[$contest] = Ids::list(User::query()->whereIn('id', array_values(array_unique($userIds)))->pluck('id'));
     }
 
     /** Before saving: the whole contest must make sense, not just each field. */
@@ -130,8 +131,7 @@ class ContestWriter
                 $this->writeCriteria($contest, $criteria);
             }
             if ($judges !== null) {
-                // Only members who exist: an unknown id would fail the foreign key.
-                $contest->judges()->sync(Ids::list(User::query()->whereIn('id', $judges)->pluck('id')));
+                $contest->judges()->sync($judges);
             }
         });
         unset($this->criteria[$contest], $this->judges[$contest]);

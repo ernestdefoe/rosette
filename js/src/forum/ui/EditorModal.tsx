@@ -25,6 +25,8 @@ interface CriterionRow {
   description: string;
 }
 
+type Value = string | number | boolean | null;
+
 const TYPES: EntryType[] = ['link', 'discussion', 'file', 'build'];
 
 /** `2026-12-05T18:00` in the organiser's own time zone, for a datetime-local field. */
@@ -35,7 +37,7 @@ function local(date: Date): string {
 
 /** The organiser's settings: kind and theme, schedule, entries, judging and criteria, fair play, prizes. */
 export default class EditorModal extends FormModal<Attrs> {
-  private f: Record<string, Stream<any>> = {};
+  private f: Record<string, Stream<Value>> = {};
   private types: EntryType[] = [];
   private criteria: CriterionRow[] = [];
   private judges: User[] = [];

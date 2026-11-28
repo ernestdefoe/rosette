@@ -5,6 +5,7 @@ import LinkButton from 'flarum/common/components/LinkButton';
 import type ItemList from 'flarum/common/utils/ItemList';
 import type CommentPost from 'flarum/forum/components/CommentPost';
 import type UserPage from 'flarum/forum/components/UserPage';
+import type DiscussionComposer from 'flarum/forum/components/DiscussionComposer';
 import type Mithril from 'mithril';
 import extenders, { NOTIFICATIONS } from './extend';
 import ContestCard from './ContestCard';
@@ -44,7 +45,7 @@ app.initializers.add('ernestdefoe-rosette', () => {
   // A new discussion can start as a contest or a game jam. Composers are lazy in Flarum 2, so they are
   // extended by module name, and the choice lives on the composer's body attrs, which survive redraws.
   // Only the discussion composer: a contest needs a discussion of its own, so replies never show this.
-  extend('flarum/forum/components/DiscussionComposer', 'headerItems', function (this: any, items: ItemList<Mithril.Children>) {
+  extend('flarum/forum/components/DiscussionComposer', 'headerItems', function (this: DiscussionComposer, items: ItemList<Mithril.Children>) {
     if (!app.forum.attribute('rosetteCanRun')) return;
     const attrs = this.composer.body.attrs;
     const kind: string | undefined = attrs.rosetteContest?.kind;
@@ -65,7 +66,7 @@ app.initializers.add('ernestdefoe-rosette', () => {
     );
   });
 
-  extend('flarum/forum/components/DiscussionComposer', 'data', function (this: any, data: Record<string, unknown>) {
+  extend('flarum/forum/components/DiscussionComposer', 'data', function (this: DiscussionComposer, data: Record<string, unknown>) {
     const draft = this.composer.body.attrs.rosetteContest;
     if (draft) data.rosetteContest = draft;
   });

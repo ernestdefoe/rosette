@@ -1,4 +1,5 @@
 import app from 'flarum/forum/app';
+import type { ApiPayloadSingle } from 'flarum/common/Store';
 import Component from 'flarum/common/Component';
 import Button from 'flarum/common/components/Button';
 import type Mithril from 'mithril';
@@ -104,9 +105,9 @@ export default class EntryCard extends Component<Attrs> {
   private opened(entry: Entry): void {
     if (!app.session.user || entry.opened()) return;
     app
-      .request({ method: 'POST', url: `${app.forum.attribute('apiUrl')}/rosette-entries/${entry.id()}/open` })
+      .request<ApiPayloadSingle>({ method: 'POST', url: `${app.forum.attribute('apiUrl')}/rosette-entries/${entry.id()}/open` })
       .then((payload) => {
-        app.store.pushPayload(payload as any);
+        app.store.pushPayload(payload);
         m.redraw();
       })
       .catch(() => {
@@ -116,9 +117,12 @@ export default class EntryCard extends Component<Attrs> {
 
   private vote(entry: Entry): void {
     app
-      .request({ method: entry.myVote() ? 'DELETE' : 'POST', url: `${app.forum.attribute('apiUrl')}/rosette-entries/${entry.id()}/vote` })
+      .request<ApiPayloadSingle>({
+        method: entry.myVote() ? 'DELETE' : 'POST',
+        url: `${app.forum.attribute('apiUrl')}/rosette-entries/${entry.id()}/vote`,
+      })
       .then((payload) => {
-        app.store.pushPayload(payload as any);
+        app.store.pushPayload(payload);
         this.attrs.onchange();
       })
       .catch(() => {

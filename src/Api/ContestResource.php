@@ -186,6 +186,8 @@ class ContestResource extends AbstractDatabaseResource
     {
         $this->writer->saveLists($model);
         $this->count->refresh();
+        // A manager may change scoring while results are under review: they're worked out again (queued).
+        $this->results->redecide($model);
 
         return $model;
     }

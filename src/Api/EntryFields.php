@@ -63,7 +63,8 @@ trait EntryFields
             // An honorable mention, given by the organiser once results are out.
             Schema\Str::make('mention')->nullable()->maxLength(60)->writable(fn (Entry $e, Context $c): bool => $organiser($e, $c) && $e->contest->phase()->hasResults())
                 ->get(fn (Entry $e): ?string => $e->awards->firstWhere('criterion_id', null)?->label)
-                ->set(fn (Entry $e, ?string $v) => $this->cards->mention($e, $v)),
+                ->set(fn () => null)
+                ->save(fn (Entry $e, ?string $v) => $this->cards->mention($e, $v)),
         ];
     }
 

@@ -35,7 +35,7 @@ class Picker
             // How many entries each entrant rated: the distinct (member, entry) pairs, counted per member.
             ? Rating::query()->where('contest_id', $contest->id)->where('is_judge', false)->whereNull('voided_at')
                 ->whereIn('user_id', $candidates->pluck('user_id')->filter()->unique()->values()->all())
-                ->distinct()->get(['user_id', 'entry_id'])->countBy('user_id')->all()
+                ->distinct()->toBase()->get(['user_id', 'entry_id'])->countBy('user_id')->all()
             : [];
 
         $best = $candidates->sortBy(fn (Entry $e): array => [

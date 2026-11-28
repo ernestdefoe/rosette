@@ -1,4 +1,5 @@
 import app from 'flarum/forum/app';
+import type { ApiPayloadSingle } from 'flarum/common/Store';
 import FormModal, { type IFormModalAttrs } from 'flarum/common/components/FormModal';
 import Button from 'flarum/common/components/Button';
 import Stream from 'flarum/common/utils/Stream';
@@ -162,9 +163,9 @@ export default class RateModal extends FormModal<Attrs> {
 
   private request(method: string, path: string, body?: object): Promise<boolean> {
     return app
-      .request({ method, url: `${app.forum.attribute('apiUrl')}/rosette-entries/${this.attrs.entry.id()}${path}`, body })
+      .request<ApiPayloadSingle>({ method, url: `${app.forum.attribute('apiUrl')}/rosette-entries/${this.attrs.entry.id()}${path}`, body })
       .then((payload) => {
-        app.store.pushPayload(payload as any);
+        app.store.pushPayload(payload);
         return true;
       })
       .catch(() => {

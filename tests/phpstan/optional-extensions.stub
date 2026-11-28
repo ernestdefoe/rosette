@@ -103,3 +103,13 @@ namespace ErnestDefoe\Garage\Storage {
         }
     }
 }
+
+namespace ErnestDefoe\TrustLevels {
+    class TrustState
+    {
+        public static function of(\Flarum\User\User $user): ?object
+        {
+            return null;
+        }
+    }
+}

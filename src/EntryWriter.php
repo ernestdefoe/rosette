@@ -132,11 +132,10 @@ class EntryWriter
         }
     }
 
-    /** Tags' pivot table, read directly: the `tags` relation exists only while Tags is enabled. */
+    /** Through Tags' own relation (only called while Tags is enabled: Features::$tags). */
     private function inTag(Discussion $discussion, int $tagId): bool
     {
-        return $discussion->newQuery()->getConnection()->table('discussion_tag')
-            ->where('discussion_id', $discussion->id)->where('tag_id', $tagId)->exists();
+        return \Flarum\Tags\Tag::query()->whereKey($tagId)->whereRelation('discussions', 'discussions.id', $discussion->id)->exists();
     }
 
     private function checkLink(Entry $entry, Contest $contest): void
