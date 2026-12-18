@@ -6,13 +6,13 @@ namespace ErnestDefoe\Rosette\Api;
 
 use ErnestDefoe\Rosette\Access\Gate;
 use ErnestDefoe\Rosette\Ballot;
+use ErnestDefoe\Rosette\ContestWriter;
 use ErnestDefoe\Rosette\Covers;
 use ErnestDefoe\Rosette\Entry;
 use ErnestDefoe\Rosette\EntryWriter;
 use ErnestDefoe\Rosette\Event\EntryApproved;
 use ErnestDefoe\Rosette\Event\EntryDisqualified;
 use ErnestDefoe\Rosette\Event\EntrySubmitted;
-use ErnestDefoe\Rosette\ContestWriter;
 use ErnestDefoe\Rosette\Ids;
 use ErnestDefoe\Rosette\MemberLock;
 use ErnestDefoe\Rosette\Network;
@@ -165,6 +165,7 @@ class EntryResource extends AbstractDatabaseResource
         if (! $model instanceof Entry || ! $context instanceof Context) {
             return $model;
         }
+
         try {
             // Counted and saved under the member's lock, like accepting an invitation: both count toward entries per member.
             return $this->lock->run('team', $context->getActor()->id, function () use ($model, $context): object {

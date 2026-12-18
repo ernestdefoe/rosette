@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace ErnestDefoe\Rosette\Integration\Badges;
 
-use Flarum\Foundation\AbstractServiceProvider;
 use ErnestDefoe\Rosette\Integration\BadgePrize;
+use Flarum\Foundation\AbstractServiceProvider;
 use FoF\Badges\Trigger\MetricManager;
 
 /**

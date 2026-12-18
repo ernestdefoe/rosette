@@ -24,5 +24,4 @@ enum Phase: string
     {
         return $this === self::Provisional || $this === self::Final;
     }
-
 }

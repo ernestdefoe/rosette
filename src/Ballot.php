@@ -6,7 +6,6 @@ namespace ErnestDefoe\Rosette;
 
 use Carbon\Carbon;
 use ErnestDefoe\Rosette\Access\Gate;
-use ErnestDefoe\Rosette\Ids;
 use Flarum\Foundation\ValidationException;
 use Flarum\Locale\TranslatorInterface;
 use Flarum\User\User;
@@ -102,6 +101,7 @@ class Ballot
         $vote->slot = $slot;
         $vote->ip_hash = $ipHash;
         $vote->created_at = Carbon::now();
+
         try {
             $vote->getConnection()->transaction(fn () => $vote->save());
         } catch (UniqueConstraintViolationException) {

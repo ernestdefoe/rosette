@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace ErnestDefoe\Rosette\Integration\Upload;
 
 use ErnestDefoe\Rosette\Integration\FileSource;
-use FoF\Upload\File;
 use Flarum\User\User;
+use FoF\Upload\File;
 
 /** Bound only while fof/upload is enabled (Extend\Conditional in extend.php). */
 class Files extends FileSource

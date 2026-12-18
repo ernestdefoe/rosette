@@ -92,7 +92,7 @@ class ResultsTest extends RosetteTestCase
     {
         [$id, $a] = $this->rated();
         $finalized = 0;
-        $this->app()->getContainer()->make(Dispatcher::class)->listen(ContestFinalized::class, function (ContestFinalized $e) use (&$finalized, $a): void {
+        $this->app()->getContainer()->make(Dispatcher::class)->listen(ContestFinalized::class, function (ContestFinalized $e) use (&$finalized): void {
             $finalized++;
             $this->assertSame(1, $e->placed()[3]);
             $this->assertEqualsCanonicalizing([3, 5, 6], $e->entrants());

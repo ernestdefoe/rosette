@@ -8,10 +8,10 @@ use Carbon\Carbon;
 use ErnestDefoe\Rosette\Enum\Phase;
 use ErnestDefoe\Rosette\Event\ContestFinalized;
 use ErnestDefoe\Rosette\Event\ResultsPublished;
-use ErnestDefoe\Rosette\Scoring\Placer;
-use ErnestDefoe\Rosette\Scoring\Scorer;
 use ErnestDefoe\Rosette\Job\NotifyJudging;
 use ErnestDefoe\Rosette\Job\Redecide;
+use ErnestDefoe\Rosette\Scoring\Placer;
+use ErnestDefoe\Rosette\Scoring\Scorer;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Queue\Queue;
 
@@ -117,6 +117,7 @@ class Results
 
             return;
         }
+
         try {
             do {
                 $this->write($contest);
